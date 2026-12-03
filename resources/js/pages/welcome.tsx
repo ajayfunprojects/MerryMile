@@ -56,13 +56,13 @@ const Cta = ({ big }: { big?: boolean }) => (
 );
 
 /** The trip, start to finish: the one-stop promise under the hero. */
-const STAGES: [string, string][] = [
-    ['Research', 'AI ideas for places and things to do, matched to everyone’s interests, ages and needs.'],
-    ['Plan', 'A day-by-day itinerary the whole group can see, with quick polls for the big decisions.'],
-    ['Book', 'Compare hotels and homes with your dates and group filled in, and track what’s left to book.'],
-    ['Travel', 'Everyone’s flights and arrivals, who sleeps where, and the group chat, on any phone.'],
-    ['Settle up', 'Log shared costs, split them fairly, and pay each other back with the apps you already use.'],
-];
+const STAGES: [string, string, boolean][] = [
+    ['Research', 'AI finds places and things to do that fit everyone’s interests, ages and needs.', true],
+    ['Plan', 'AI drafts the day-by-day plan. Tweak it together and settle choices with quick polls.', true],
+    ['Book', 'Compare hotels and homes with your dates and group already filled in.', false],
+    ['Travel', 'Flights, arrivals, rooms and the group chat, on any phone.', false],
+    ['Settle up', 'Split shared costs fairly and pay each other back with the apps you use.', false],
+]
 
 export default function Welcome() {
     return (
@@ -81,10 +81,7 @@ export default function Welcome() {
                             <span className="mk-free">100% free</span>
                         </div>
                         <h1>Your AI travel assistant for the whole trip.</h1>
-                        <p className="mk-lead">
-                            One app from first idea to final settle-up. Merrymile drafts the plan around your group’s interests, ages and needs, helps you book the stays, keeps everyone’s flights and chat
-                            together, and splits the costs when you’re home.
-                        </p>
+                        <p className="mk-lead">AI drafts a plan around your group. Then book, travel and settle up together, all in one app.</p>
                         <Cta big />
                         <ul className="mk-pills">
                             <li>No subscription</li>
@@ -135,15 +132,16 @@ export default function Welcome() {
                     <div className="mk-journey-head">
                         <span className="mk-kicker">One app, the whole trip</span>
                         <h2 id="journey">From first idea to final settle-up</h2>
-                        <p className="mk-lead">
-                            Stop juggling spreadsheets, group chats, booking tabs and IOU notes. Merrymile covers every step of the trip, for everyone in the group.
-                        </p>
+                        <p className="mk-lead">No more spreadsheets, scattered group chats and ten booking tabs. One app covers every step, for everyone.</p>
                     </div>
                     <ol className="mk-stages">
-                        {STAGES.map(([title, text], i) => (
-                            <li key={title}>
+                        {STAGES.map(([title, text, ai], i) => (
+                            <li key={title} className={ai ? 'ai' : undefined}>
                                 <span className="mk-stage-n">{i + 1}</span>
-                                <b>{title}</b>
+                                <b>
+                                    {title}
+                                    {ai && <span className="mk-aitag">✦ AI</span>}
+                                </b>
                                 <span className="mk-stage-d">{text}</span>
                             </li>
                         ))}
@@ -154,7 +152,7 @@ export default function Welcome() {
                     n={1}
                     kicker="Plan the days"
                     title="An itinerary the whole group can see"
-                    text="Lay out each day, add activities with times, and keep a checklist of what still needs booking. Stuck for ideas? Merrymile suggests days that fit your group's interests, ages and needs."
+                    text="Lay out each day and track what still needs booking. Stuck for ideas? AI suggests days that fit your group."
                     points={['Day-by-day plan with times, places and booking status', 'Smart suggestions you review before they go in', 'Export a PDF or add the trip to your calendar']}
                 >
                     <div className="mk-mock">
@@ -196,7 +194,7 @@ export default function Welcome() {
                     n={2}
                     kicker="Flights and arrivals"
                     title="Know who lands when"
-                    text="Each traveler adds their own flights. Everyone sees the arrivals side by side, so you know who can make the first dinner and who needs a ride from the airport."
+                    text="Everyone adds their own flights, so you see who lands when and who needs an airport ride."
                     points={['Arrivals and departures for the whole group', 'Set a first-day deadline and spot late arrivals early', 'Parents add flights for their kids']}
                 >
                     <div className="mk-mock">
@@ -227,7 +225,7 @@ export default function Welcome() {
                     n={3}
                     kicker="Stays and rooms"
                     title="Every night covered, every bed sorted"
-                    text="See which nights still need a place, compare hotels and homes with your dates and group filled in, then decide who shares which room."
+                    text="Spot the nights that still need a place, compare stays with your dates filled in, and sort out rooms."
                     points={['Spot nights without a stay at a glance', 'Compare places on top booking sites in one tap', 'Assign rooms so everyone knows where they sleep']}
                 >
                     <div className="mk-mock">
@@ -278,7 +276,7 @@ export default function Welcome() {
                     n={4}
                     kicker="Shared costs"
                     title="Split costs fairly. Settle up in one tap."
-                    text="Log who paid for what and Merrymile works out who owes whom, down to the cent. Settle as individuals or as families, with kids' shares going to their parents."
+                    text="Log who paid, and Merrymile works out who owes whom, to the cent. Kids' shares go to their parents."
                     points={['Split evenly or by exact amounts, always adding up to the cent', 'Settle up with Venmo, PayPal, Zelle, Cash App, Revolut or Wise', 'Import expenses from a spreadsheet']}
                 >
                     <div className="mk-mock">
@@ -311,7 +309,7 @@ export default function Welcome() {
                     n={5}
                     kicker="Chat and decide"
                     title="Talk it through and decide together"
-                    text="Keep trip talk out of a dozen group texts. The trip has its own chat, and quick polls settle the big questions without endless back and forth."
+                    text="Every trip has its own chat, and quick polls settle the big questions without endless back and forth."
                     points={['One chat per trip, right next to the plan', 'Quick polls for the big decisions', 'Search days, people, stays and expenses in a second']}
                 >
                     <div className="mk-mock mk-chat">
@@ -343,7 +341,7 @@ export default function Welcome() {
                     n={6}
                     kicker="Roles and privacy"
                     title="The right access for everyone, kids included"
-                    text="Invite everyone with the right role, from the organizer to grandparents who just want to follow along. Sensitive details stay with the people who need them."
+                    text="From the organizer to grandparents following along, everyone gets the right access. Private details stay private."
                     points={['Trip Admin, Planner, Traveler and read-only Viewer roles', 'Passport numbers and medical notes are encrypted', 'Kids travel linked to a parent or guardian']}
                 >
                     <div className="mk-mock">
@@ -369,10 +367,7 @@ export default function Welcome() {
                     <div className="mk-copy">
                         <span className="mk-free">Free, and staying free</span>
                         <h2 id="whyfree">How can Merrymile be free?</h2>
-                        <p className="mk-lead">
-                            There is no plan to upgrade to and nothing to pay. When you book a hotel or home through Merrymile, the booking site may pay us a small commission, at no extra cost to you.
-                            That keeps Merrymile free for everyone in your group. Booking sites get only the place, dates and number of guests, never your name or contact details.
-                        </p>
+                        <p className="mk-lead">Nothing to pay, ever. When you book a stay, the site may pay us a small commission. It costs you nothing.</p>
                     </div>
                     <ol className="mk-steps">
                         <li>
