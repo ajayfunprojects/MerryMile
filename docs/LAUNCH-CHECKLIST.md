@@ -29,7 +29,10 @@ Last updated: 2026-12-03
 
 ## 2. Built, waiting for "deploy"
 
-- Nothing waiting. (Booking buttons in "Needs your attention" and on Overview went live on 2026-12-03.)
+- **Ideas for each day** (3 to 4 ideas plus one hidden gem per day) and **What travelers say** (quoted traveler
+  reviews with links). Needs the database migration, which runs on deploy.
+- After deploy: check one real "What travelers say" lookup on the live site (needs web search allowed in the
+  Anthropic console), and look at its cost in `ai_runs`.
 
 ## 3. Check on the live site after deploys
 

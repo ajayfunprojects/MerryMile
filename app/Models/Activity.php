@@ -11,7 +11,7 @@ class Activity extends Model
 
     protected function casts(): array
     {
-        return ['actual_cost' => 'decimal:2'];
+        return ['actual_cost' => 'decimal:2', 'gem' => 'boolean'];
     }
 
     public function day(): BelongsTo

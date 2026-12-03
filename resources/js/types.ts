@@ -56,9 +56,25 @@ export interface Item {
     fixed: string | null;
     warn: string | null;
     origin: 'user' | 'ai';
+    why?: string | null;
+    gem?: boolean; // the day's hidden gem
+    reviews?: Reviews | null; // "What travelers say", once someone has looked it up
     conf?: string | null;
     hasActual?: boolean;
     actual?: number | null;
+}
+
+export interface ReviewQuote {
+    text: string;
+    url: string;
+    source: string;
+}
+
+export interface Reviews {
+    summary: string | null;
+    points: { tone: 'good' | 'mixed' | 'tip'; text: string; quotes: ReviewQuote[] }[];
+    sample: boolean;
+    checked: string;
 }
 
 export interface Day {
@@ -155,7 +171,7 @@ export interface Trip {
     docs: { id: number; kind: string; text: string }[];
     invites: { id: number; travelerId: number | null; email: string; role: Role; addons: Addon[]; link: string }[];
     me: { userId: number; travelerId: number | null; key: string; role: Role };
-    can: { edit: boolean; admin: boolean; adminRole: boolean; money: boolean; chat: boolean; personal: boolean; expenses: boolean; addExpense: boolean };
+    can: { edit: boolean; admin: boolean; adminRole: boolean; money: boolean; chat: boolean; personal: boolean; expenses: boolean; addExpense: boolean; bookLinks?: boolean; reviews?: boolean };
     money: Money | null; // shared expenses; null for Viewers
 }
 

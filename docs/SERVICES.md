@@ -14,7 +14,7 @@ Last updated: 2026-12-05.
 |---|---|---|---|---|---|
 | 1 | Laravel app key | `APP_KEY` | **Done** | Free | Site shows an error page |
 | 2 | Sensitive data key | `SENSITIVE_DATA_KEY` | **Done** | Free | Falls back to `APP_KEY` |
-| 3 | Anthropic (Claude) for AI trip planning | `ANTHROPIC_API_KEY` | **Done**, tested live | Pay as you go (set a monthly limit) | Labelled sample plans |
+| 3 | Anthropic (Claude) for AI trip planning, day ideas and traveler reviews (web search) | `ANTHROPIC_API_KEY` | **Done**, tested live | Pay as you go (set a monthly limit) | Labelled sample plans |
 | 4 | Flight data: AeroDataBox *(recommended)* | `AERODATABOX_API_KEY` | **To do** | Free Basic plan | Sample flight status; travelers type flight times |
 | 5 | Flight data: AirLabs *(optional second choice)* | `AIRLABS_API_KEY` | Optional | Free tier (reportedly personal use only) | — |
 | 6 | Email sending: Postmark, over SMTP | `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | **To do, on hold** until you sign up (no code change needed; steps below) | Free for 100 emails a month, then about $15 a month for 10,000 | Invites and password resets are only written to the log; admins copy invite links by hand |
@@ -111,3 +111,8 @@ Connect) was considered and not chosen: bank linking, compliance and fees.
 - **1 `APP_KEY`:** set in Laravel Cloud. Never change it (everyone would be signed out).
 - **2 `SENSITIVE_DATA_KEY`:** set. Never change it (encrypted passport and medical data could no longer be read).
 - **3 `ANTHROPIC_API_KEY`:** set and verified with a real plan. Keep a monthly spending limit in the Anthropic console.
+  - "What travelers say" uses Claude's **web search tool** (same key, no extra sign-up). It must be allowed for the
+    organization in the Anthropic console (Settings, Privacy/Features: web search). Each lookup uses up to 3 searches
+    (USD 10 per 1,000 searches) plus tokens, roughly USD 0.05 to 0.20, and is reused for 30 days by every trip.
+    Optional limits: `AI_IDEAS_DAILY_LIMIT` (30), `AI_REVIEWS_DAILY_LIMIT` (20), `AI_REVIEW_SEARCHES` (3).
+  - "Ideas for each day" is one ordinary call per up to 10 days, roughly USD 0.02 to 0.06.

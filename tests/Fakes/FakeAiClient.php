@@ -25,4 +25,15 @@ class FakeAiClient implements AiClient
 
         return new AiResult($next, 'claude-opus-5-5', 2000, 3000, 500, 1200);
     }
+
+    public function research(string $system, string $prompt, int $maxSearches, int $maxTokens): AiResult
+    {
+        $this->calls[] = ['system' => $system, 'prompt' => $prompt];
+        $next = array_shift($this->answers) ?? throw new AiException('No fake answer queued.');
+        if ($next instanceof AiException) {
+            throw $next;
+        }
+
+        return new AiResult($next, 'claude-opus-5-5', 20000, 800, 500, 9000, webSearches: 2);
+    }
 }

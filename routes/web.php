@@ -9,6 +9,7 @@ use App\Http\Controllers\ExpenseImportController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\FamilyController;
 use App\Http\Controllers\FlightStatusController;
+use App\Http\Controllers\IdeasController;
 use App\Http\Controllers\ItineraryController;
 use App\Http\Controllers\LogisticsController;
 use App\Http\Controllers\MemberController;
@@ -64,6 +65,8 @@ Route::middleware('auth')->group(function () {
     Route::patch('/days/{day}', [ItineraryController::class, 'updateDay']);
     Route::post('/days/{day}/activities', [ItineraryController::class, 'addActivity']);
     Route::post('/days/{day}/suggest', [ItineraryController::class, 'suggest']);
+    Route::post('/trips/{trip}/ideas', [IdeasController::class, 'ideas'])->middleware('throttle:10,1');
+    Route::post('/activities/{activity}/reviews', [IdeasController::class, 'reviews'])->middleware('throttle:10,1');
     Route::patch('/activities/{activity}', [ItineraryController::class, 'updateActivity']);
     Route::delete('/activities/{activity}', [ItineraryController::class, 'destroyActivity']);
     Route::patch('/activities/{activity}/cost', [ItineraryController::class, 'activityCost']);

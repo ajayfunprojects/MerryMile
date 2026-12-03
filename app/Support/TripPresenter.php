@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\ActivityReview;
 use App\Models\ChatMessage;
 use App\Models\Poll;
 use App\Models\Traveler;
@@ -96,6 +97,23 @@ class TripPresenter
             'isMe' => $m->user_id === $user->id,
         ])->all();
 
+        // "What travelers say", already looked up for the trip's suggested activities (shared, no personal data).
+        $placeOf = fn ($d) => (string) ($d->stay_label ?: $d->title ?: implode(', ', $trip->destinationLabels()));
+        $reviewKey = [];
+        foreach ($trip->days as $d) {
+            foreach ($d->activities as $a) {
+                if ($a->origin === 'ai') {
+                    $reviewKey[$a->id] = ActivityReview::keyFor($a->title, $placeOf($d));
+                }
+            }
+        }
+        $reviews = $reviewKey ? ActivityReview::whereIn('cache_key', array_unique($reviewKey))->where('expires_at', '>', now())->get()->keyBy('cache_key') : collect();
+        $reviewFor = function ($a) use ($reviewKey, $reviews) {
+            $r = isset($reviewKey[$a->id]) ? $reviews->get($reviewKey[$a->id]) : null;
+
+            return $r ? ['summary' => $r->summary, 'points' => $r->points, 'sample' => $r->sample, 'checked' => $r->updated_at->toDateString()] : null;
+        };
+
         $days = $trip->days->map(fn ($d) => [
             'id' => $d->id,
             'n' => $d->day_number,
@@ -110,6 +128,9 @@ class TripPresenter
                 'fixed' => $a->fixed_time,
                 'warn' => $a->warning,
                 'origin' => $a->origin,
+                'why' => $a->why,
+                'gem' => (bool) $a->gem,
+                'reviews' => $reviewFor($a),
                 // Booking details follow the same rules as stays: references for travelers, costs for money people.
                 'conf' => $personal ? $a->confirmation : null,
                 'hasActual' => $a->actual_cost !== null,

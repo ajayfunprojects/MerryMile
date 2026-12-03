@@ -30,6 +30,13 @@ class Samples
         ['text' => 'Local museum visit', 'interest' => 'Museums'],
     ];
 
+    /** Sample "hidden gems": unusual experiences, shown until the AI is connected. */
+    public const GEM_POOL = [
+        ['text' => 'Pottery hour with a village potter', 'interest' => 'Culture', 'why' => 'A sample hidden gem: a hands-on craft most visitors never see.'],
+        ['text' => 'Dawn chai at a riverside ghat', 'interest' => 'Photography', 'why' => 'A sample hidden gem: the town before the crowds wake up.'],
+        ['text' => 'Home-hosted dinner with a local family', 'interest' => 'Food', 'why' => 'A sample hidden gem: recipes you will not find on a menu.'],
+    ];
+
     /**
      * Group interests: trip interests and every traveler's picks count equally,
      * sorted by how many people want each one.

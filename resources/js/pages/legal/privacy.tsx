@@ -95,7 +95,8 @@ export default function Privacy() {
                     </li>
                     <li>
                         <b>AI suggestions</b> (Anthropic): receives places, dates, interests, ages and short need labels to suggest activities. Never names, contact details, passport numbers or medical
-                        notes.
+                        notes. To show what travelers say about a suggested activity, it searches the web for that activity and place only, and we show short
+                        quotes from public reviews with a link to each source.
                     </li>
                     <li>
                         <b>Flight information</b> (such as AeroDataBox or AirLabs): receives a flight number and date only.

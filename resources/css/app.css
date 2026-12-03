@@ -581,3 +581,31 @@ mark.fill{background:color-mix(in srgb,var(--sun) 45%,transparent);color:inherit
 .booktodo .staycta-ic svg{width:18px;height:18px}
 .booktodo .btn{flex:none;white-space:nowrap}
 @media (max-width:560px){.booktodo{flex-wrap:wrap;row-gap:10px}.booktodo .grow{flex:1 1 calc(100% - 46px)}.booktodo .btn{margin-left:46px}}
+
+/* Ideas for each day, hidden gems and "What travelers say" */
+.ideasbar{display:flex;gap:12px;align-items:center;padding:14px 16px}
+.ideasbar-ic{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,var(--surface));font-size:16px}
+.ideasbar .btn{flex:none;white-space:nowrap}
+@media (max-width:560px){.ideasbar{flex-wrap:wrap;row-gap:10px}.ideasbar .grow{flex:1 1 calc(100% - 46px)}.ideasbar .btn{margin-left:46px}}
+.gemkick{font-family:var(--font-head);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--coral);margin-bottom:2px}
+.tli.gem::before{border-color:var(--coral)}
+.tli.gem.planned::before,.tli.gem.booked::before{background:var(--coral);border-color:var(--coral)}
+.itemwhy{margin-top:2px}
+.tsays-wrap{margin-top:6px}
+.tsays-btn{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:2px 0;border:0;background:none;color:var(--brand);font:inherit;font-size:13px;font-weight:500;cursor:pointer}
+.tsays-btn:hover:not(:disabled){text-decoration:underline}.tsays-btn:disabled{color:var(--muted);cursor:progress}
+.tsays-btn svg{width:15px;height:15px;flex:none}
+.tsays-chev{width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);margin-left:2px}.tsays-chev.up{transform:rotate(-135deg) translate(-2px,0)}
+
+.tsays{margin-top:6px;padding:12px 14px;border-radius:12px;background:var(--raised);display:grid;gap:8px}
+.tsays-sum{margin:0;font-weight:500}
+.tsays ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.tsays-pt{font-size:14px}
+.tsays-tone{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;margin-right:4px;vertical-align:1px}
+.tsays-pt.good .tsays-tone{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.tsays-pt.mixed .tsays-tone{color:var(--warn-ink);background:var(--warn-bg)}
+.tsays-pt.tip .tsays-tone{color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,transparent)}
+.tsays blockquote{margin:4px 0 0;padding-left:10px;border-left:2px solid var(--line);color:var(--muted);font-size:13px;font-style:italic;overflow-wrap:anywhere}
+.tsays blockquote a{font-style:normal;margin-left:6px;white-space:nowrap;color:var(--brand)}
+.linkbtn{border:0;background:none;padding:0;color:var(--brand);font:inherit;cursor:pointer;justify-self:start}.linkbtn:hover{text-decoration:underline}
+.tsays-row{gap:8px 12px;margin-top:6px}.tsays-row .btn+.tsays-btn,.tsays-row .btn+span{margin-left:4px}

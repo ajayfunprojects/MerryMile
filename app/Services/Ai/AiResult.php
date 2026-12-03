@@ -12,6 +12,7 @@ final class AiResult
         public readonly int $outputTokens = 0,
         public readonly int $cacheReadTokens = 0,
         public readonly int $durationMs = 0,
+        public readonly int $webSearches = 0,
     ) {}
 
     /** Cost in USD from the price table in config/merrymile.php. */
@@ -29,6 +30,8 @@ final class AiResult
         }
         [$in, $out, $cached] = $p ?? $prices['claude-opus-5-5'];
 
-        return round(($this->inputTokens * $in + $this->outputTokens * $out + $this->cacheReadTokens * $cached) / 1_000_000, 5);
+        $search = $this->webSearches * (float) config('merrymile.ai.web_search_price', 0.01);
+
+        return round(($this->inputTokens * $in + $this->outputTokens * $out + $this->cacheReadTokens * $cached) / 1_000_000 + $search, 5);
     }
 }

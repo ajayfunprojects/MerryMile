@@ -23,6 +23,13 @@ return [
         'dispatch' => env('AI_DISPATCH', 'after_response'),
         // Plans per person per day (cache hits and samples do not count).
         'daily_limit' => (int) env('AI_DAILY_LIMIT', 30),
+        // "Ideas for each day" and "What travelers say" requests per person per day.
+        'ideas_daily_limit' => (int) env('AI_IDEAS_DAILY_LIMIT', 30),
+        'reviews_daily_limit' => (int) env('AI_REVIEWS_DAILY_LIMIT', 20),
+        // Web searches per review lookup (each search costs about USD 0.01), and how long a lookup is reused.
+        'review_searches' => (int) env('AI_REVIEW_SEARCHES', 3),
+        'review_cache_days' => 30,
+        'web_search_price' => 0.01,
         // USD per million tokens: [input, output, cache read]
         'prices' => [
             'claude-opus-5-5' => [4.00, 20.00, 0.20],

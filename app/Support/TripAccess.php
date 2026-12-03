@@ -75,6 +75,15 @@ class TripAccess
         return $this->isMember() && $this->role() !== 'viewer' && ! $this->trip->isArchived();
     }
 
+    /**
+     * Look up "What travelers say" for an activity (it costs a web search): everyone on the trip but
+     * Viewers, until the trip is archived. Viewers still see reviews someone already looked up.
+     */
+    public function canLookUpReviews(): bool
+    {
+        return $this->isMember() && $this->role() !== 'viewer' && ! $this->trip->isArchived();
+    }
+
     // ---------- Shared expenses (dev plan 4f) ----------
 
     /** Everyone on the trip except Viewers sees expenses and balances (also on archived trips). */
@@ -167,6 +176,7 @@ class TripAccess
             'add-expense' => $this->canAddExpense(),
             'families' => $this->canManageFamilies(),
             'book-links' => $this->canBookLinks(),
+            'reviews' => $this->canLookUpReviews(),
         };
         abort_unless($ok, 403, 'You do not have permission to do that on this trip.');
 
@@ -186,6 +196,7 @@ class TripAccess
             'expenses' => $this->canSeeExpenses(),
             'addExpense' => $this->canAddExpense(),
             'bookLinks' => $this->canBookLinks(),
+            'reviews' => $this->canLookUpReviews(),
         ];
     }
 }

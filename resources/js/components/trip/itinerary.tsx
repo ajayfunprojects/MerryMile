@@ -4,6 +4,7 @@ import type { Day, Item, Trip } from '../../types';
 import { RouteMap } from '../route-map';
 import { act, Chip, MoreMenu } from '../ui';
 import { Who } from './person';
+import { TravelerSays } from './reviews';
 import { covered, groupInterests, live, scrollToDay } from './shared';
 import { OnSubBar } from './subbar';
 
@@ -40,12 +41,13 @@ function Activity({ t, x }: { t: Trip; x: Item }) {
             .join(', ') || 'trip interest';
     const canEdit = t.can.edit && x.status !== 'suggested';
     return (
-        <div className={'tli ' + (x.warn ? 'warn' : x.status)}>
+        <div className={'tli ' + (x.warn ? 'warn' : x.status) + (x.gem ? ' gem' : '')}>
             <div className="grow" style={{ minWidth: 0 }}>
                 {editing ? (
                     <ItemEditor item={x} onClose={() => setEditing(false)} />
                 ) : (
                     <>
+                        {x.gem && <div className="gemkick">✦ Hidden gem</div>}
                         {canEdit ? (
                             <button type="button" className="itemtext" title="Edit" onClick={() => setEditing(true)}>
                                 {x.text}
@@ -53,8 +55,9 @@ function Activity({ t, x }: { t: Trip; x: Item }) {
                         ) : (
                             <div>{x.text}</div>
                         )}
+                        {x.status === 'suggested' && x.why && <div className="sm muted itemwhy">{x.why}</div>}
                         {x.fixed && <div className="xs muted">Fixed time · {x.fixed}</div>}
-                        {x.interest && (
+                        {x.interest && !(x.status === 'suggested' && x.why) && (
                             <div className="xs muted">
                                 Matches: {matches} · {x.interest}
                             </div>
@@ -64,16 +67,22 @@ function Activity({ t, x }: { t: Trip; x: Item }) {
                                 {x.warn}
                             </div>
                         )}
-                        {x.status === 'suggested' && t.can.edit && (
-                            <div className="row" style={{ marginTop: 8 }}>
-                                <button className="btn sm" onClick={() => act('patch', `/activities/${x.id}`, { status: 'planned' })}>
-                                    Accept
-                                </button>
-                                <button className="btn ghost sm" onClick={() => act('patch', `/activities/${x.id}`, { status: 'dismissed' })}>
-                                    Dismiss
-                                </button>
-                            </div>
-                        )}
+                        <TravelerSays
+                            t={t}
+                            x={x}
+                            actions={
+                                x.status === 'suggested' && t.can.edit ? (
+                                    <>
+                                        <button className="btn sm" onClick={() => act('patch', `/activities/${x.id}`, { status: 'planned' })}>
+                                            Accept
+                                        </button>
+                                        <button className="btn ghost sm" onClick={() => act('patch', `/activities/${x.id}`, { status: 'dismissed' })}>
+                                            Dismiss
+                                        </button>
+                                    </>
+                                ) : undefined
+                            }
+                        />
                     </>
                 )}
             </div>
@@ -106,6 +115,7 @@ function DayCard({ t, d, flt }: { t: Trip; d: Day; flt: Filter }) {
     if (flt !== 'all' && !items.length) return null;
     const dt = D(d.date);
     const suggest = () => act('post', `/days/${d.id}/suggest`);
+    const ideas = () => act('post', `/trips/${t.id}/ideas`, { day_id: d.id });
     return (
         <section className="card stack" id={'day-' + d.n} aria-label={'Day ' + d.n} style={{ scrollMarginTop: 20 }}>
             <div className="row between" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }}>
@@ -129,7 +139,8 @@ function DayCard({ t, d, flt }: { t: Trip; d: Day; flt: Filter }) {
                         label={'More for day ' + d.n}
                         items={[
                             { label: 'Edit day title and stay', onSelect: () => setEditing(true) },
-                            { label: 'Suggest an activity', onSelect: suggest },
+                            { label: 'Get ideas for this day', onSelect: ideas },
+                            { label: 'Suggest one activity', onSelect: suggest },
                         ]}
                     />
                 )}
@@ -194,6 +205,33 @@ function DayCard({ t, d, flt }: { t: Trip; d: Day; flt: Filter }) {
     );
 }
 
+/** One calm line above the days: fill each day with 3 to 4 ideas and a hidden gem, for the group to review. */
+function IdeasBar({ t, n }: { t: Trip; n: number }) {
+    const [busy, setBusy] = useState(false);
+    return (
+        <div className="card ideasbar">
+            <span className="ideasbar-ic" aria-hidden="true">
+                ✦
+            </span>
+            <div className="grow">
+                <b>Ideas for each day</b>
+                <div className="sm muted">3 to 4 things to do and one hidden gem a day, picked for your group. You choose what stays.</div>
+            </div>
+            <button
+                type="button"
+                className="btn sm"
+                disabled={busy}
+                onClick={() => {
+                    setBusy(true);
+                    act('post', `/trips/${t.id}/ideas`, {}, { onFinish: () => setBusy(false) });
+                }}
+            >
+                {busy ? 'Thinking…' : n === t.days.length ? 'Get ideas' : `Fill ${n} ${n === 1 ? 'day' : 'days'}`}
+            </button>
+        </div>
+    );
+}
+
 export function ItineraryTab({ trip: t }: { trip: Trip }) {
     // Links from the dashboard can open a filter, e.g. ?tab=itinerary&filter=suggested
     const [flt, setFlt] = useState<Filter>(() => {
@@ -216,6 +254,8 @@ export function ItineraryTab({ trip: t }: { trip: Trip }) {
         </button>
     );
     const cards = t.days.map((d) => <DayCard key={d.id} t={t} d={d} flt={flt} />);
+    // Days with fewer than 3 activities or no hidden gem yet (same rule as the server).
+    const needIdeas = t.days.filter((d) => live(d).length < 3 || !live(d).some((x) => x.gem)).length;
     return (
         <div className="layout">
             <div className="stack">
@@ -239,6 +279,7 @@ export function ItineraryTab({ trip: t }: { trip: Trip }) {
                         {tile('warn', warns.length, 'Warnings')}
                     </div>
                 </OnSubBar>
+                {t.can.edit && needIdeas > 0 && <IdeasBar t={t} n={needIdeas} />}
                 {t.days.length > 1 && (
                     <div className="row" style={{ justifyContent: 'flex-end' }}>
                         <label className="sr" htmlFor="jump-day">
