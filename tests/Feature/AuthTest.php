@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
 it('sends guests to the sign-in page', function () {
-    $this->get('/')->assertRedirect('/login');
+    // The home page is public now (WelcomeTest); everything inside the app needs sign-in.
     $this->get('/trips')->assertRedirect('/login');
     $this->get('/login')->assertOk()->assertInertia(fn (Assert $p) => $p->component('auth/login'));
 });

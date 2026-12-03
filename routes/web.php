@@ -19,7 +19,8 @@ use App\Http\Controllers\TravelerController;
 use App\Http\Controllers\TripController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', fn () => redirect(auth()->check() ? '/trips' : '/login'));
+// Public home page; signed-in people go straight to their trips.
+Route::get('/', fn () => auth()->check() ? redirect('/trips') : Inertia\Inertia::render('welcome'));
 
 // ---------- Sign in ----------
 Route::middleware('guest')->group(function () {
