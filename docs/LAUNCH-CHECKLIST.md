@@ -29,7 +29,7 @@ Last updated: 2026-12-03
 
 ## 2. Built, waiting for "deploy"
 
-- [ ] Booking buttons in "Needs your attention" and on the trip Overview.
+- Nothing waiting. (Booking buttons in "Needs your attention" and on Overview went live on 2026-12-03.)
 
 ## 3. Check on the live site after deploys
 
