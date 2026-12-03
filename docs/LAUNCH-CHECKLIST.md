@@ -29,12 +29,14 @@ Last updated: 2026-12-03
 
 ## 2. Built, waiting for "deploy"
 
-- [ ] Health-data consent checkbox on traveler profiles (includes a database change).
+- Nothing waiting. (Health-data consent and the shorter home page went live on 2026-12-03.)
 
 ## 3. Check on the live site after deploys
 
 - [x] "Compare and book" on an unbooked stay opens the partner site (checked live 2026-12-03: opens a
   Booking.com search with the city, dates and guest count; earns nothing until `STAY22_AID` is set).
+- [ ] Remove the leftover empty test account "Consent Test" (`consent-…@example.com`, no trips) with the
+  command runner in Laravel Cloud: `php artisan tinker --execute="App\Models\User::where('name','Consent Test')->where('email','like','consent-%@example.com')->get()->each(fn (\$u) => App\Support\AccountDeletion::delete(\$u));"`
 - [ ] After `STAY22_AID` is added: check again that the four Stay22 buttons appear and open Stay22.
 
 ## 4. Recommended features, not yet requested
