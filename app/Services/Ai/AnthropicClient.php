@@ -110,7 +110,7 @@ class AnthropicClient implements AiClient
         }
 
         return new AiResult(
-            data: ['segments' => $segments],
+            data: ['segments' => $segments, 'stop' => (string) ($message->stopReason ?? '')],
             model: $message->model,
             inputTokens: $message->usage->inputTokens + (int) $message->usage->cacheCreationInputTokens,
             outputTokens: $message->usage->outputTokens,

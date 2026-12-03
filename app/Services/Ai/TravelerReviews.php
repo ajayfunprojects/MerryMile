@@ -63,7 +63,7 @@ class TravelerReviews
 
         $run = AiRun::create([
             'user_id' => $userId, 'trip_id' => $activity->day->trip_id, 'task' => self::TASK, 'status' => 'done',
-            'input' => $input, 'output' => $parsed, 'model' => $result->model,
+            'input' => $input, 'output' => $parsed + ['raw' => self::raw($result->data['segments'] ?? []) + ['stop' => $result->data['stop'] ?? null]], 'model' => $result->model,
             'input_tokens' => $result->inputTokens, 'output_tokens' => $result->outputTokens,
             'cache_read_tokens' => $result->cacheReadTokens, 'cost_usd' => $result->cost(), 'duration_ms' => $result->durationMs,
         ]);
@@ -89,56 +89,82 @@ class TravelerReviews
     /**
      * Turn the cited answer into a summary and points. Only points backed by at least one quote are kept.
      *
+     * The model's formatting varies (bold, bullets, a tag in its own text block, several cited sentences on
+     * one line), so this works on the whole answer: each cited sentence belongs to the line it sits on, and
+     * that line's tone is the nearest [Loved], [Mixed] or [Tip] tag before it.
+     *
      * @param  list<array{text: string, quotes: list<array>}>  $segments
      * @return array{summary: ?string, points: list<array{tone: string, text: string, quotes: list<array{text: string, url: string, source: string}>}>}
      */
     public static function parse(array $segments): array
     {
-        // Rebuild the answer line by line; a quote belongs to the line its cited sentence is on.
-        $lines = [['text' => '', 'quotes' => []]];
+        $full = '';
+        $cited = []; // [end offset of the cited text, quotes]
         foreach ($segments as $seg) {
-            $parts = preg_split('/\n+/', (string) ($seg['text'] ?? ''));
-            foreach ($parts as $i => $part) {
-                if ($i > 0) {
-                    $lines[] = ['text' => '', 'quotes' => []];
-                }
-                $lines[count($lines) - 1]['text'] .= $part;
-            }
-            foreach ($seg['quotes'] ?? [] as $q) {
-                $lines[count($lines) - 1]['quotes'][] = $q;
+            $full .= (string) ($seg['text'] ?? '');
+            if (! empty($seg['quotes'])) {
+                $cited[] = [strlen($full), $seg['quotes']];
             }
         }
 
         $summary = null;
-        $points = [];
-        $seen = [];
-        foreach ($lines as $line) {
-            $text = trim(preg_replace('/\s+/', ' ', $line['text']));
-            $text = ltrim($text, "-*• \t");
-            if (preg_match('/^\**summary:?\**\s*(.+)$/i', $text, $m)) {
-                $summary = mb_substr(trim($m[1]), 0, 300);
+        if (preg_match('/summary\W{0,4}\s*(.+)/i', $full, $m)) {
+            $summary = mb_substr(self::plain($m[1]), 0, 300) ?: null;
+        }
 
+        $lines = []; // line start => ['tone', 'text', 'quotes']
+        $seen = [];
+        foreach ($cited as [$end, $quotes]) {
+            $lineStart = (int) strrpos(substr($full, 0, max(0, $end - 1)), "\n");
+            $lineStart = $lineStart ? $lineStart + 1 : 0;
+            $lineEnd = strpos($full, "\n", $end);
+            $line = substr($full, $lineStart, ($lineEnd === false ? strlen($full) : $lineEnd) - $lineStart);
+            if (preg_match('/^\W*summary/i', $line)) {
                 continue;
             }
-            if (! preg_match('/^\[(loved|mixed|tip)\]\s*(.+)$/i', $text, $m)) {
-                continue;
-            }
-            $quotes = [];
-            foreach ($line['quotes'] as $q) {
+            preg_match_all('/\[(loved|mixed|tip)\]/i', substr($full, 0, $end), $tags);
+            $tone = self::TONES[strtolower(end($tags[1]) ?: 'tip')];
+
+            $keep = [];
+            foreach ($quotes as $q) {
                 $url = (string) ($q['url'] ?? '');
                 $quote = self::clip((string) ($q['text'] ?? ''));
                 if (! preg_match('#^https?://#i', $url) || $quote === '' || isset($seen[$quote])) {
                     continue;
                 }
                 $seen[$quote] = true;
-                $quotes[] = ['text' => $quote, 'url' => $url, 'source' => self::source($url, (string) ($q['source'] ?? ''))];
+                $keep[] = ['text' => $quote, 'url' => $url, 'source' => self::source($url, (string) ($q['source'] ?? ''))];
             }
-            if ($quotes) {
-                $points[] = ['tone' => self::TONES[strtolower($m[1])], 'text' => mb_substr(trim($m[2]), 0, 300), 'quotes' => array_slice($quotes, 0, 2)];
+            if (! $keep) {
+                continue;
             }
+            $text = mb_substr(self::plain(preg_replace('/\[(loved|mixed|tip)\]/i', '', $line)), 0, 300);
+            if ($text === '') {
+                continue;
+            }
+            $lines[$lineStart] ??= ['tone' => $tone, 'text' => $text, 'quotes' => []];
+            $lines[$lineStart]['quotes'] = array_slice(array_merge($lines[$lineStart]['quotes'], $keep), 0, 2);
         }
 
-        return ['summary' => $summary, 'points' => array_slice($points, 0, 5)];
+        return ['summary' => $summary, 'points' => array_slice(array_values($lines), 0, 5)];
+    }
+
+    /** The answer as received (public web text and links only), kept in ai_runs to check how it was read. */
+    private static function raw(array $segments): array
+    {
+        return [
+            'text' => mb_substr(implode('', array_map(fn ($g) => (string) ($g['text'] ?? ''), $segments)), 0, 6000),
+            'blocks' => count($segments),
+            'quotes' => array_sum(array_map(fn ($g) => count($g['quotes'] ?? []), $segments)),
+        ];
+    }
+
+    /** Text without markdown marks, bullets or extra spaces. */
+    private static function plain(string $s): string
+    {
+        $s = str_replace(['**', '__', '`'], '', $s);
+
+        return trim(preg_replace('/\s+/', ' ', ltrim(trim($s), "-*•:# \t")));
     }
 
     /** Short excerpts only: about 280 characters, cut at a word. */

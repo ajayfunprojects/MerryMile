@@ -18,7 +18,8 @@ class ActivityReview extends Model
     {
         $norm = fn (string $s) => preg_replace('/\s+/', ' ', mb_strtolower(trim(str_replace(' (sample suggestion)', '', $s))));
 
-        return hash('sha256', $norm($title).'|'.$norm($place));
+        // v2: lookups saved before the answer reader was fixed (Dec 2026) are not reused.
+        return hash('sha256', 'v2|'.$norm($title).'|'.$norm($place));
     }
 
     /** A fresh lookup for this activity and place, if there is one. */

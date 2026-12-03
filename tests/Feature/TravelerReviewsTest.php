@@ -131,3 +131,24 @@ it('clips long quotes and ignores links that are not web pages', function () {
         ->and(mb_strlen($parsed['points'][0]['quotes'][0]['text']))->toBeLessThanOrEqual(281)
         ->and($parsed['points'][0]['quotes'][0]['text'])->toEndWith('…');
 });
+
+it('reads answers in other formats: bold, bullets, several quotes on one line', function () {
+    $q = fn ($t, $u) => ['text' => $t, 'url' => $u, 'source' => 'x'];
+    $parsed = TravelerReviews::parse([
+        ['text' => "I'll search for reviews.", 'quotes' => []],
+        ['text' => "**Summary:** Most visitors call it the highlight of Kaziranga.\n\n- **[Loved]** ", 'quotes' => []],
+        ['text' => 'Close sightings of rhinos', 'quotes' => [$q('We saw six rhinos within an hour.', 'https://www.reddit.com/r/india/comments/x/')]],
+        ['text' => ' and ', 'quotes' => []],
+        ['text' => 'friendly drivers.', 'quotes' => [$q('Our driver spotted everything first.', 'https://www.tripadvisor.in/r1')]],
+        ['text' => "\n- **[Tip]** ", 'quotes' => []],
+        ['text' => 'Book the 7am slot.', 'quotes' => [$q('The 7am drive had the best light.', 'https://blog.example.com/kaziranga')]],
+    ]);
+
+    expect($parsed['summary'])->toBe('Most visitors call it the highlight of Kaziranga.')
+        ->and($parsed['points'])->toHaveCount(2)
+        ->and($parsed['points'][0]['tone'])->toBe('good')
+        ->and($parsed['points'][0]['text'])->toBe('Close sightings of rhinos and friendly drivers.')
+        ->and($parsed['points'][0]['quotes'])->toHaveCount(2)
+        ->and($parsed['points'][1]['tone'])->toBe('tip')
+        ->and($parsed['points'][1]['quotes'][0]['source'])->toBe('blog.example.com');
+});
