@@ -29,7 +29,7 @@ Last updated: 2026-12-03
 
 ## 2. Built, waiting for "deploy"
 
-- Nothing waiting. (Health-data consent and the shorter home page went live on 2026-12-03.)
+- [ ] Booking buttons in "Needs your attention" and on the trip Overview.
 
 ## 3. Check on the live site after deploys
 
@@ -42,7 +42,6 @@ Last updated: 2026-12-03
 ## 4. Recommended features, not yet requested
 
 - [ ] **Contact email in the site footer** (once the address exists).
-- [ ] Booking buttons in "Needs your attention" and on the trip Overview.
 
 ## 5. Later (Phase 2 and beyond, from `docs/SERVICES.md`)
 
