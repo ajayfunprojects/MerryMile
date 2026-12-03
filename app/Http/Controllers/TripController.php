@@ -9,9 +9,13 @@ use App\Support\Samples;
 use App\Support\SampleTrip;
 use App\Support\TripAccess;
 use App\Support\TripBuilder;
+use App\Support\TripDates;
 use App\Support\TripPresenter;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -95,6 +99,68 @@ class TripController extends Controller
         $trip->update(['name' => trim($data['name'])]);
 
         return back()->with('toast', 'Trip renamed.');
+    }
+
+    /**
+     * Change a trip's dates and places (trip Settings). Trip Admins only. Moving the trip moves
+     * the plan with it; making it shorter removes what falls off the end, but only once confirmed.
+     */
+    public function updateDates(Request $request, Trip $trip): RedirectResponse
+    {
+        TripAccess::for($trip, $request->user())->abortUnless('admin');
+        $data = $request->validate([
+            'start' => 'required|date_format:Y-m-d',
+            'nights' => 'required|integer|min:1|max:'.(TripBuilder::MAX_DAYS - 1),
+            'dests' => 'required|array|min:1|max:12',
+            'dests.*' => 'required|string|max:120',
+            'confirm' => 'boolean',
+        ], ['dests.required' => 'Keep at least one place.', 'dests.min' => 'Keep at least one place.']);
+
+        $start = CarbonImmutable::parse($data['start']);
+        $end = $start->addDays((int) $data['nights']);
+        $oldStart = CarbonImmutable::parse($trip->start_date);
+        $today = CarbonImmutable::today();
+        if (! $start->equalTo($oldStart) && $oldStart->lte($today)) {
+            throw ValidationException::withMessages(['start' => 'This trip has started, so its start date can’t move. You can still change its length.']);
+        }
+        if ($end->lt($today) && ! $end->equalTo(CarbonImmutable::parse($trip->end_date))) {
+            throw ValidationException::withMessages(['start' => 'The new end date is in the past.']);
+        }
+
+        $loss = TripDates::describe(TripDates::impact($trip, $start, $end));
+        if ($loss && ! ($data['confirm'] ?? false)) {
+            throw ValidationException::withMessages(['start' => $loss.' Confirm to go ahead.']);
+        }
+
+        $datesChanged = ! $start->equalTo($oldStart) || ! $end->equalTo(CarbonImmutable::parse($trip->end_date));
+        $dests = array_values(array_unique(array_map('trim', $data['dests'])));
+        $placesChanged = $dests !== $trip->destinationLabels();
+
+        DB::transaction(function () use ($trip, $start, $end, $datesChanged, $placesChanged, $dests) {
+            if ($datesChanged) {
+                TripDates::apply($trip, $start, $end);
+            }
+            if ($placesChanged) {
+                $trip->destinations()->delete();
+                foreach ($dests as $label) {
+                    [$country, $region] = array_pad(explode(': ', $label, 2), 2, null);
+                    $trip->destinations()->create(['country' => $country, 'region' => $region]);
+                }
+            }
+        });
+
+        if ($datesChanged) {
+            $who = $request->user()->name;
+            $trip->messages()->create(['is_system' => true, 'body' => "{$who} changed the trip dates to {$start->format('M j')} – {$end->format('M j, Y')}. Flights were not moved: check yours still fit."]);
+            AuditLog::record('trip.dates_changed', $request->user(), $trip, $trip->id, ['start' => $start->toDateString(), 'end' => $end->toDateString()]);
+        }
+
+        return back()->with('toast', match (true) {
+            $datesChanged && $placesChanged => 'Dates and places updated.',
+            $datesChanged => 'Dates updated. The plan moved with them.',
+            $placesChanged => 'Places updated.',
+            default => 'Nothing changed.',
+        });
     }
 
     public function archive(Request $request, Trip $trip): RedirectResponse

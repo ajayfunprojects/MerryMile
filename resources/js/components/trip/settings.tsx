@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { fd, fmtT, nightsBetween, plural } from '../../lib/util';
+import { addDays, fd, fmtT, nightsBetween, plural, todayIso } from '../../lib/util';
 import type { Trip } from '../../types';
 import { act, Field } from '../ui';
+import { DatesPicker, PlaceInput } from '../planner/where-when';
 import { DeleteModal } from './header';
-import { placesLabel } from './shared';
+import { live, placesLabel } from './shared';
 
 /**
  * Trip settings: the things people set once and rarely touch, moved out of the way of daily planning.
@@ -42,8 +43,14 @@ export function SettingsTab({ trip: t }: { trip: Trip }) {
                 ) : (
                     <Row label="Trip name" value={t.name} />
                 )}
-                <Row label="Dates" value={`${fd(t.start, { month: 'short', day: 'numeric' })} to ${fd(t.end, { month: 'short', day: 'numeric', year: 'numeric' })} · ${plural(nightsBetween(t.start, t.end), 'night')}`} />
-                <Row label="Places" value={placesLabel(t.dests)} />
+                {t.can.admin ? (
+                    <DatesPlaces t={t} />
+                ) : (
+                    <>
+                        <Row label="Dates" value={`${fd(t.start, { month: 'short', day: 'numeric' })} to ${fd(t.end, { month: 'short', day: 'numeric', year: 'numeric' })} · ${plural(nightsBetween(t.start, t.end), 'night')}`} />
+                        <Row label="Places" value={placesLabel(t.dests)} />
+                    </>
+                )}
                 {t.can.admin ? (
                     <div className="setrow">
                         <div className="grow">
@@ -158,6 +165,72 @@ function Row({ label, value }: { label: string; value: string }) {
             <span className="muted sm" style={{ textAlign: 'right' }}>
                 {value}
             </span>
+        </div>
+    );
+}
+
+/** What a date change would remove. Mirrors TripDates::impact on the server, which checks again. */
+function impact(t: Trip, start: string, nights: number) {
+    const shift = nightsBetween(t.start, start) * (start < t.start ? -1 : 1);
+    const end = addDays(start, nights);
+    const gone = t.days.filter((d) => d.n > nights + 1);
+    const stays = t.stays.filter((s) => addDays(s.from, shift) >= end).length;
+    const trimmed = t.stays.filter((s) => addDays(s.from, shift) < end && addDays(s.to, shift) > end).length;
+    const legs = t.legs.filter((l) => addDays(l.date, shift) > end).length;
+    const acts = gone.reduce((n, d) => n + live(d).length, 0);
+    const parts = [
+        gone.length && plural(gone.length, 'day') + (acts ? ' with ' + (acts === 1 ? '1 activity' : acts + ' activities') : ''),
+        stays && plural(stays, 'stay'),
+        legs && plural(legs, 'transfer'),
+    ].filter(Boolean) as string[];
+    const and = (l: string[]) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1]);
+    const text = [parts.length ? and(parts) + ' will be removed.' : '', trimmed ? plural(trimmed, 'stay') + ' will be cut short.' : ''].filter(Boolean).join(' ');
+    return { shift, text };
+}
+
+/** Trip Admins: move the trip, change its length, or change its places. The plan moves with the dates. */
+function DatesPlaces({ t }: { t: Trip }) {
+    const started = t.start <= todayIso();
+    const [w, setW] = useState({ places: t.dests, mode: 'exact' as const, start: t.start, nights: nightsBetween(t.start, t.end) });
+    const [busy, setBusy] = useState(false);
+    const datesChanged = w.start !== t.start || addDays(w.start, w.nights) !== t.end;
+    const placesChanged = w.places.join('|') !== t.dests.join('|');
+    const { shift, text } = impact(t, w.start, w.nights);
+    const reset = () => setW({ places: t.dests, mode: 'exact', start: t.start, nights: nightsBetween(t.start, t.end) });
+    return (
+        <div className="setrow stack" style={{ alignItems: 'stretch', gap: 12 }}>
+            <div className="fld">
+                <label>Dates</label>
+                <DatesPicker w={w} exactOnly lockStart={started} onChange={(p) => setW({ ...w, ...p, mode: 'exact' })} />
+            </div>
+            <PlaceInput label="Places" places={w.places} max={12} onChange={(places) => setW({ ...w, places })} />
+            {datesChanged && (
+                <div className="note">
+                    <span>
+                        {shift ? `Days, stays and transfers move ${Math.abs(shift)} ${Math.abs(shift) === 1 ? 'day' : 'days'} ${shift > 0 ? 'later' : 'earlier'}. ` : ''}
+                        Flights and expenses don’t move. Everyone gets a note in the chat.
+                    </span>
+                </div>
+            )}
+            {datesChanged && text && <div className="warnbox">{text}</div>}
+            {(datesChanged || placesChanged) && (
+                <div className="row">
+                    <button
+                        type="button"
+                        className={'btn' + (text && datesChanged ? ' danger' : '')}
+                        disabled={busy || !w.places.length}
+                        onClick={() => {
+                            setBusy(true);
+                            act('patch', `/trips/${t.id}/dates`, { start: w.start, nights: w.nights, dests: w.places, confirm: !!text }, { onFinish: () => setBusy(false) });
+                        }}
+                    >
+                        {text && datesChanged ? 'Remove and save' : 'Save dates and places'}
+                    </button>
+                    <button type="button" className="btn ghost" onClick={reset}>
+                        Cancel
+                    </button>
+                </div>
+            )}
         </div>
     );
 }

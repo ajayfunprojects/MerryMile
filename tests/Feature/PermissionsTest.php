@@ -196,3 +196,16 @@ it('lets only Trip Admins rename a trip, and not once it is archived', function 
     $trip->update(['status' => 'archived', 'archived_at' => now()]);
     $this->actingAs($r['admin'])->patch("/trips/{$trip->id}", ['name' => 'Again'])->assertForbidden();
 });
+
+it('lets only Trip Admins change a trip’s dates and places, and not once it is archived', function () {
+    $r = tripWithRoles();
+    $trip = $r['trip'];
+    $body = ['start' => $trip->start_date->addDays(7)->toDateString(), 'nights' => 10, 'dests' => ['India: Assam']];
+    foreach (['planner', 'adult', 'viewer', 'outsider'] as $role) {
+        $this->actingAs($r[$role])->patch("/trips/{$trip->id}/dates", $body)->assertForbidden();
+    }
+    $this->actingAs($r['admin'])->patch("/trips/{$trip->id}/dates", $body)->assertSessionHasNoErrors();
+
+    $trip->update(['status' => 'archived', 'archived_at' => now()]);
+    $this->actingAs($r['admin'])->patch("/trips/{$trip->id}/dates", $body)->assertForbidden();
+});

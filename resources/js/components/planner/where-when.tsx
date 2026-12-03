@@ -4,7 +4,7 @@ import { COUNTRIES } from '../pickers';
 import { MAX_NIGHTS, WhereWhen } from './types';
 
 /** Type countries, regions or cities; each becomes a chip. Countries are suggested as you type. */
-function PlaceInput({ places, onChange }: { places: string[]; onChange: (p: string[]) => void }) {
+export function PlaceInput({ places, onChange, label = 'Where do you want to go?', max = 8 }: { places: string[]; onChange: (p: string[]) => void; label?: string; max?: number }) {
     const [text, setText] = useState('');
     const [active, setActive] = useState(0);
     const box = useRef<HTMLInputElement>(null);
@@ -17,14 +17,14 @@ function PlaceInput({ places, onChange }: { places: string[]; onChange: (p: stri
             : [];
     const add = (v: string) => {
         const p = v.trim().replace(/,+$/, '');
-        if (p && !places.some((x) => x.toLowerCase() === p.toLowerCase()) && places.length < 8) onChange([...places, p]);
+        if (p && !places.some((x) => x.toLowerCase() === p.toLowerCase()) && places.length < max) onChange([...places, p]);
         setText('');
         setActive(0);
         box.current?.focus();
     };
     return (
         <div className="fld cbx">
-            <label htmlFor="w-places">Where do you want to go?</label>
+            <label htmlFor="w-places">{label}</label>
             <div className="placebox" onClick={() => box.current?.focus()}>
                 {places.map((p) => (
                     <span key={p} className="chip on">
@@ -173,7 +173,8 @@ function Calendar({ start, nights, onPick }: { start: string; nights: number; on
 }
 
 /** One button for the trip dates. Its popup changes the start (or month) and the length together. */
-export function DatesPicker({ w, onChange }: { w: WhereWhen; onChange: (p: Partial<WhereWhen>) => void }) {
+/** `exactOnly` hides "Just the month"; `lockStart` keeps the first day (a trip under way) so only the length changes. */
+export function DatesPicker({ w, onChange, exactOnly, lockStart }: { w: WhereWhen; onChange: (p: Partial<WhereWhen>) => void; exactOnly?: boolean; lockStart?: boolean }) {
     const [open, setOpen] = useState(false);
     const wrap = useRef<HTMLDivElement>(null);
     const lastExact = useRef(w.mode === 'exact' ? w.start : ''); // so "Just the month" and back keeps the chosen day
@@ -199,37 +200,41 @@ export function DatesPicker({ w, onChange }: { w: WhereWhen; onChange: (p: Parti
             </button>
             {open && (
                 <div className="dates-pop" role="dialog" aria-label="Trip dates">
-                    <div className="seg" role="group" aria-label="Date type">
-                        <button
-                            type="button"
-                            aria-pressed={w.mode === 'exact'}
-                            onClick={() => {
-                                if (w.mode === 'exact') return;
-                                const keep = lastExact.current && monthStart(lastExact.current) === monthStart(w.start) && lastExact.current >= today;
-                                onChange({
-                                    mode: 'exact',
-                                    start: keep ? lastExact.current : w.start >= today ? w.start : addDays(today, 30),
-                                });
-                            }}
-                        >
-                            Exact dates
-                        </button>
-                        <button
-                            type="button"
-                            aria-pressed={w.mode === 'month'}
-                            onClick={() => {
-                                if (w.mode === 'month') return;
-                                lastExact.current = w.start;
-                                onChange({
-                                    mode: 'month',
-                                    start: monthStart(w.start || addDays(today, 30)),
-                                });
-                            }}
-                        >
-                            Just the month
-                        </button>
-                    </div>
-                    {w.mode === 'exact' ? (
+                    {!exactOnly && !lockStart && (
+                        <div className="seg" role="group" aria-label="Date type">
+                            <button
+                                type="button"
+                                aria-pressed={w.mode === 'exact'}
+                                onClick={() => {
+                                    if (w.mode === 'exact') return;
+                                    const keep = lastExact.current && monthStart(lastExact.current) === monthStart(w.start) && lastExact.current >= today;
+                                    onChange({
+                                        mode: 'exact',
+                                        start: keep ? lastExact.current : w.start >= today ? w.start : addDays(today, 30),
+                                    });
+                                }}
+                            >
+                                Exact dates
+                            </button>
+                            <button
+                                type="button"
+                                aria-pressed={w.mode === 'month'}
+                                onClick={() => {
+                                    if (w.mode === 'month') return;
+                                    lastExact.current = w.start;
+                                    onChange({
+                                        mode: 'month',
+                                        start: monthStart(w.start || addDays(today, 30)),
+                                    });
+                                }}
+                            >
+                                Just the month
+                            </button>
+                        </div>
+                    )}
+                    {lockStart ? (
+                        <p className="sm muted">The trip has started, so its first day stays. Change its length below.</p>
+                    ) : w.mode === 'exact' ? (
                         <Calendar start={w.start} nights={w.nights} onPick={(start) => onChange({ start })} />
                     ) : (
                         <div className="months" role="group" aria-label="Month">
