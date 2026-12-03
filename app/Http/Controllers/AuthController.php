@@ -77,7 +77,11 @@ class AuthController extends Controller
     public function sendResetLink(Request $request): RedirectResponse
     {
         $request->validate(['email' => 'required|email']);
-        Password::sendResetLink($request->only('email'));
+        try {
+            Password::sendResetLink($request->only('email'));
+        } catch (\Throwable $e) {
+            report($e); // The mail service failed; the message below stays the same either way.
+        }
 
         // Same message whether or not the account exists, so emails cannot be probed.
         return back()->with('status', 'If that email has an account, a reset link is on its way.');

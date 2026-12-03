@@ -117,10 +117,10 @@ class MemberController extends Controller
             'token' => Str::random(40),
             'expires_at' => now()->addDays(config('merrymile.invite_days')),
         ]);
-        Notification::route('mail', $invite->email)->notify(new TripInvitation($invite, $request->user()->name));
+        $mailed = $this->mailInvite($invite, $request->user()->name);
         AuditLog::record('invite.sent', $request->user(), $invite, $trip->id, ['email' => $invite->email, 'role' => $invite->role]);
 
-        return back()->with('toast', 'Invite sent. You can also copy the link from the Travelers tab.');
+        return back()->with('toast', $mailed ? 'Invite sent. You can also copy the link from the People tab.' : 'Invite saved, but the email could not be sent. Copy the link from the People tab and send it yourself.');
     }
 
     /** Invite a traveler who is already on the trip but has no login yet. Accepting links their profile. */
@@ -154,10 +154,24 @@ class MemberController extends Controller
                 'expires_at' => now()->addDays(config('merrymile.invite_days')),
             ]);
         });
-        Notification::route('mail', $invite->email)->notify(new TripInvitation($invite, $request->user()->name));
+        $mailed = $this->mailInvite($invite, $request->user()->name);
         AuditLog::record('invite.sent', $request->user(), $invite, $trip->id, ['email' => $invite->email, 'role' => $invite->role, 'traveler_id' => $traveler->id]);
 
-        return back()->with('toast', 'Invite sent to '.$traveler->firstName().'.');
+        return back()->with('toast', $mailed ? 'Invite sent to '.$traveler->firstName().'.' : 'Invite saved, but the email could not be sent. Use Copy link and send it to '.$traveler->firstName().' yourself.');
+    }
+
+    /** Email the invite. If the mail service is down or refuses it, the invite still stands and its link can be copied. */
+    private function mailInvite(TripInvite $invite, string $inviterName): bool
+    {
+        try {
+            Notification::route('mail', $invite->email)->notify(new TripInvitation($invite, $inviterName));
+
+            return true;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
     }
 
     public function revokeInvite(Request $request, Trip $trip, TripInvite $invite): RedirectResponse

@@ -6,7 +6,7 @@ when a feature needs a new key or service, add it here and to `.env.example` in 
 All keys go in **Laravel Cloud → your environment → Settings → Environment variables**, then **Deploy**.
 Never paste keys into chat, email or the code.
 
-Last updated: 2026-12-03.
+Last updated: 2026-12-05.
 
 ## Status at a glance
 
@@ -17,7 +17,7 @@ Last updated: 2026-12-03.
 | 3 | Anthropic (Claude) for AI trip planning | `ANTHROPIC_API_KEY` | **Done**, tested live | Pay as you go (set a monthly limit) | Labelled sample plans |
 | 4 | Flight data: AeroDataBox *(recommended)* | `AERODATABOX_API_KEY` | **To do** | Free Basic plan | Sample flight status; travelers type flight times |
 | 5 | Flight data: AirLabs *(optional second choice)* | `AIRLABS_API_KEY` | Optional | Free tier (reportedly personal use only) | — |
-| 6 | Email sending: Postmark | `MAIL_MAILER`, `POSTMARK_API_KEY`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | **To do**; needs a small code change first | Free developer tier, then paid | Invites and password resets are only written to the log |
+| 6 | Email sending: Postmark, over SMTP | `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | **To do** (no code change needed) | Free for 100 emails a month, then about $15 a month for 10,000 | Invites and password resets are only written to the log; admins copy invite links by hand |
 | 7 | Google sign-in | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional | Free | No Google button |
 | 8 | Microsoft sign-in | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | Optional | Free | No Microsoft button |
 | 9 | Your own domain | (Laravel Cloud domain settings), then `APP_URL` | Optional, needed for 6 and 10 | About $10–20 a year | Site stays on `….laravel.cloud` |
@@ -44,13 +44,21 @@ Last updated: 2026-12-03.
 - AirLabs cannot search flight numbers or look up a future date; days ahead it shows the usual timetable.
 - Its free tier is reportedly for personal use; the plan that allows app use is reportedly about $49 a month.
 
-### 6. Postmark (sending email: invites, password resets)
-1. **First, a code change:** the app needs Postmark's email package (`symfony/postmark-mailer` and
-   `symfony/http-client`). Ask Claude to add it; it is not installed yet.
-2. Create an account at [postmarkapp.com](https://postmarkapp.com) and a **Server**.
-3. Verify your sending domain (item 9) or a sender address.
-4. Copy the **Server API token** and set: `MAIL_MAILER=postmark`, `POSTMARK_API_KEY=…`,
-   `MAIL_FROM_ADDRESS=hello@yourdomain.com`, `MAIL_FROM_NAME=Merrymile`. Deploy.
+### 6. Postmark over SMTP (sending email: invites, password resets)
+Chosen over running our own mail server: a new server's mail mostly lands in spam, Laravel Cloud does not
+host mail servers, and bounces, blocklists and security would be ours to handle. SMTP needs no extra package.
+1. Create an account at [postmarkapp.com](https://postmarkapp.com) and a **Server** (e.g. "Merrymile").
+2. Under **Sender Signatures**, verify your domain (best: add the DKIM and Return-Path DNS records Postmark
+   shows) or, to start, a single sender address. Also add a DMARC record, e.g. `v=DMARC1; p=none;`.
+3. Ask Postmark to approve the account. Until then it only delivers to addresses on your own verified domain.
+4. Open the Server → **API Tokens** and copy the **Server API token**. It is both the SMTP username and password.
+5. In Laravel Cloud set:
+   `MAIL_MAILER=smtp`, `MAIL_HOST=smtp.postmarkapp.com`, `MAIL_PORT=587`,
+   `MAIL_USERNAME=<server token>`, `MAIL_PASSWORD=<server token>`,
+   `MAIL_FROM_ADDRESS=<the verified address, e.g. hello@yourdomain.com>`, `MAIL_FROM_NAME=Merrymile`. Deploy.
+6. Test: invite yourself to a trip (People → Send invite) and use "Forgot password" once.
+- If Postmark refuses a message, the invite is still saved and the admin is told to copy the link instead.
+- Postmark's API package (`MAIL_MAILER=postmark`) would also work but needs `symfony/postmark-mailer`; not used.
 
 ### 7. Google sign-in (optional)
 1. In [Google Cloud Console](https://console.cloud.google.com) → **APIs & Services → Credentials**, create an **OAuth client ID** (Web application).

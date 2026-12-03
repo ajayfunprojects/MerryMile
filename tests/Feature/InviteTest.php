@@ -111,3 +111,12 @@ it('moves the trip’s records onto an existing account’s own profile', functi
         ->and(ExpenseShare::whereIn('expense_id', Expense::where('trip_id', $trip->id)->pluck('id'))->where('traveler_id', $self->id)->count())->toBe($shares);
     $this->actingAs($pat)->get("/trips/{$trip->id}")->assertOk();
 });
+
+it('keeps the invite and says so when the email cannot be sent', function () {
+    $r = tripWithRoles();
+    Notification::shouldReceive('route')->andThrow(new RuntimeException('mail service down'));
+
+    $this->actingAs($r['admin'])->post("/trips/{$r['trip']->id}/invites", ['email' => 'kim@example.com', 'role' => 'adult_traveler'])
+        ->assertRedirect()->assertSessionHas('toast', fn ($t) => str_contains($t, 'could not be sent'));
+    expect(TripInvite::where('email', 'kim@example.com')->exists())->toBeTrue();
+});
