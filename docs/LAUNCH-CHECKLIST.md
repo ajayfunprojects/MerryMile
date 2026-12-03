@@ -28,7 +28,7 @@ Last updated: 2026-12-03
 
 ## 2. Built, waiting for "deploy"
 
-- Nothing waiting. (Privacy Policy and Terms went live on 2026-12-03, still with placeholders: see section 1.)
+- [ ] "Delete my account" on the Account page (and the matching Privacy Policy and Terms wording).
 
 ## 3. Check on the live site after deploys
 
@@ -37,7 +37,6 @@ Last updated: 2026-12-03
 
 ## 4. Recommended features, not yet requested
 
-- [ ] **"Delete my account" button.** Today the legal pages say to email us; EU and California rules prefer self-serve.
 - [ ] **Health-data consent checkbox** where allergy and medical needs are entered (a lawyer may require it under GDPR).
 - [ ] **Contact email in the site footer** (once the address exists).
 - [ ] Booking buttons in "Needs your attention" and on the trip Overview.

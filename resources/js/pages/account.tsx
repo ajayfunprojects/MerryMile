@@ -1,4 +1,5 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 import { Shell } from '../components/layout';
 import { act, Field } from '../components/ui';
 import { PALETTES } from '../lib/data';
@@ -13,7 +14,7 @@ interface Account {
     travelerId: number | null;
 }
 
-export default function AccountPage({ account }: { account: Account }) {
+export default function AccountPage({ account, deleteBlockers }: { account: Account; deleteBlockers: { id: number; name: string }[] }) {
     const { auth, providers } = usePage<SharedProps>().props;
     const theme = auth.user!.theme;
     const pal = auth.user!.palette;
@@ -147,7 +148,74 @@ export default function AccountPage({ account }: { account: Account }) {
                         Sign out
                     </button>
                 </div>
+                <DeleteAccount hasPassword={account.hasPassword} blockers={deleteBlockers} />
             </main>
         </Shell>
+    );
+}
+
+function DeleteAccount({ hasPassword, blockers }: { hasPassword: boolean; blockers: { id: number; name: string }[] }) {
+    const [open, setOpen] = useState(false);
+    const f = useForm({ password: '', confirm: '' });
+    return (
+        <div className="card stack delacct">
+            <h3>Delete account</h3>
+            <p className="sm muted">
+                This permanently deletes your account and your traveler profile. Trips only you are on are deleted too. Trips you share with others carry on without you: your expenses and room
+                stay so the group’s totals still add up, under the name “Former traveler”, with all your personal details removed. Your chat messages stay, shown as “Former member”. This can’t be
+                undone.
+            </p>
+            {blockers.length > 0 ? (
+                <div className="warnbox">
+                    Before you can delete your account, make someone else Trip Admin of {blockers.length === 1 ? 'this trip' : 'these trips'} (or delete {blockers.length === 1 ? 'it' : 'them'}):
+                    <ul>
+                        {blockers.map((t) => (
+                            <li key={t.id}>
+                                <Link href={`/trips/${t.id}?tab=people`}>{t.name}</Link>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            ) : !open ? (
+                <div>
+                    <button className="btn danger" onClick={() => setOpen(true)}>
+                        Delete my account…
+                    </button>
+                </div>
+            ) : (
+                <form
+                    className="stack"
+                    onSubmit={(e) => {
+                        e.preventDefault();
+                        f.delete('/account', { preserveScroll: true });
+                    }}
+                >
+                    {hasPassword && (
+                        <Field id="del_password" label="Your password" error={f.errors.password}>
+                            <input id="del_password" type="password" autoComplete="current-password" required value={f.data.password} onChange={(e) => f.setData('password', e.target.value)} />
+                        </Field>
+                    )}
+                    <Field id="del_confirm" label="Type DELETE to confirm" error={f.errors.confirm}>
+                        <input id="del_confirm" autoComplete="off" autoCapitalize="characters" required value={f.data.confirm} onChange={(e) => f.setData('confirm', e.target.value)} />
+                    </Field>
+                    <div className="row">
+                        <button className="btn danger" disabled={f.processing || f.data.confirm !== 'DELETE'}>
+                            Permanently delete my account
+                        </button>
+                        <button
+                            type="button"
+                            className="btn ghost"
+                            onClick={() => {
+                                setOpen(false);
+                                f.reset();
+                                f.clearErrors();
+                            }}
+                        >
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            )}
+        </div>
     );
 }

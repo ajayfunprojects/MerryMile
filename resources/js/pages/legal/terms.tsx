@@ -107,8 +107,9 @@ export default function Terms() {
 
                 <h2>13. Ending your use</h2>
                 <p>
-                    You can stop using Merrymile at any time and ask us to delete your account by emailing <Fill>support@yourdomain.com</Fill>. We may suspend or close an account that breaks these terms or puts
-                    other people or Merrymile at risk. Where reasonable, we will tell you first and explain why.
+                    You can stop using Merrymile at any time and delete your account on your Account page (or ask us at <Fill>support@yourdomain.com</Fill>). If you are the only Trip Admin of a trip shared
+                    with others, make someone else Trip Admin first, so the group keeps its trip. Our <Link href="/privacy">Privacy Policy</Link> explains what stays on shared trips. We may suspend or close
+                    an account that breaks these terms or puts other people or Merrymile at risk. Where reasonable, we will tell you first and explain why.
                 </p>
 
                 <h2>14. Disclaimers</h2>

@@ -26,7 +26,7 @@ export default function Privacy() {
                         <li>Passport numbers and medical notes are encrypted. Trip Admins never see passport numbers.</li>
                         <li>When you look for a hotel through Merrymile, booking sites receive only the place, dates and number of guests, never your name or contact details.</li>
                         <li>
-                            You can ask us to see, correct or delete your information at any time: <Fill>privacy@yourdomain.com</Fill>.
+                            You can delete your account at any time from your Account page, and ask us to see or correct your information: <Fill>privacy@yourdomain.com</Fill>.
                         </li>
                     </ul>
                 </div>
@@ -128,14 +128,17 @@ export default function Privacy() {
 
                 <h2>8. How long we keep it</h2>
                 <p>
-                    We keep your information while your account is active. Trips stay available to their members until a Trip Admin deletes them. When you ask us to delete your account, we delete or
-                    anonymize your personal information within <Fill>30 days</Fill>, except where we must keep something by law. Messages you posted in a trip may remain visible to the group without your
-                    name.
+                    We keep your information while your account is active. Trips stay available to their members until a Trip Admin deletes them. You can delete your account at any time on your Account
+                    page; if you ask us by email instead, we do it within <Fill>30 days</Fill>. Deleting your account removes your account, your traveler profile and trips that only you are on, straight
+                    away. Trips you share with others carry on without you: so the group’s rooms and shared costs still add up, your place in them stays as “Former traveler”, with your name and every
+                    other personal detail removed. Messages you posted stay visible to the group as “Former member”. People you added to a shared trip (for example, your children) stay on it, managed
+                    by that trip’s Admin, without passport numbers or medical notes. Backups are overwritten within <Fill>30 days</Fill>. We keep something longer only where the law requires it.
                 </p>
 
                 <h2>9. Your rights and choices</h2>
                 <p>
-                    You can update your profile and traveler details at any time in Merrymile. You can also ask us to give you a copy of your information, correct it, delete it, or stop or limit how we use it,
+                    You can update your profile and traveler details at any time in Merrymile, and delete your account on your Account page. You can also ask us to give you a copy of your information,
+                    correct it, delete it, or stop or limit how we use it,
                     by emailing <Fill>privacy@yourdomain.com</Fill>. We will respond within <Fill>30 days</Fill>. Depending on where you live (for example, in the EU, UK or California), you may have further
                     rights, including the right to complain to your data protection authority. We do not sell or “share” personal information for cross-context behavioral advertising.
                 </p>

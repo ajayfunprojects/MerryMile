@@ -138,4 +138,5 @@ Route::middleware('auth')->group(function () {
     Route::patch('/account/profile', [AccountController::class, 'profile']);
     Route::patch('/account/password', [AccountController::class, 'password']);
     Route::patch('/account/notifications', [AccountController::class, 'notifications']);
+    Route::delete('/account', [AccountController::class, 'destroy'])->middleware('throttle:5,1');
 });
