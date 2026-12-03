@@ -7,6 +7,7 @@ use App\Models\Poll;
 use App\Models\Traveler;
 use App\Models\Trip;
 use App\Models\User;
+use App\Services\Pricing\Stay22;
 
 /**
  * Shapes a trip for the React pages. Everything a role may not see is removed here,
@@ -132,6 +133,16 @@ class TripPresenter
             'lat' => $s->lat !== null ? (float) $s->lat : null,
             'lng' => $s->lng !== null ? (float) $s->lng : null,
         ])->values()->all();
+        // Hotel booking links (Stay22): the sites to offer, and how many guests each unbooked stay is for.
+        $book = null;
+        if ($access->canBookLinks()) {
+            $book = ['sites' => Stay22::sites(), 'guests' => []];
+            foreach ($trip->stays->where('status', '!=', 'booked') as $s) {
+                $q = Stay22::search($s);
+                $book['guests'][$s->id] = ['adults' => $q['adults'], 'children' => count($q['childAges'])];
+            }
+            $book['guests'] = (object) $book['guests'];
+        }
 
         $legs = $trip->legs->map(fn ($l) => [
             'id' => $l->id,
@@ -170,6 +181,7 @@ class TripPresenter
             'otherMembers' => $otherMembers,
             'days' => $days,
             'stays' => $stays,
+            'book' => $book,
             'legs' => $legs,
             'chat' => $chat,
             'poll' => $openPoll ? self::poll($openPoll, $trip, $user) : null,

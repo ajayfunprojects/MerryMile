@@ -49,4 +49,9 @@ return [
         'tenant' => env('MICROSOFT_TENANT', 'common'), // work, school and personal accounts
     ],
 
+    // Hotel booking links (docs/SERVICES.md). The affiliate ID from hub.stay22.com; empty = plain Booking.com searches.
+    'stay22' => [
+        'aid' => env('STAY22_AID'),
+    ],
+
 ];

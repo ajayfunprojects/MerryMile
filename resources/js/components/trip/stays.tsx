@@ -1,74 +1,110 @@
 import { Fragment, useState } from 'react';
-import { hotelOpts } from '../../lib/data';
 import { addDays, D, fd, money, nightsBetween } from '../../lib/util';
 import type { Stay, Trip } from '../../types';
 import { act, Avs, Chip, Field, Modal, MoreMenu } from '../ui';
 import { Who } from './person';
 import { OnSubBar } from './subbar';
 
-function CompareModal({ t, city, stay, onClose }: { t: Trip; city: string; stay: Stay | null; onClose: () => void }) {
-    const opts = hotelOpts(city);
-    const pick = (k: number) => {
-        const o = opts[k];
-        if (stay) act('patch', `/stays/${stay.id}`, { name: o.name, kind: o.kind, status: 'planned' }, { onSuccess: onClose });
-        else act('post', `/trips/${t.id}/stays`, { city, name: o.name, kind: o.kind }, { onSuccess: onClose });
+const SITE_LABEL: Record<string, string> = { roam: 'See hotels and prices', booking: 'Booking.com', expedia: 'Expedia', vrbo: 'Vrbo (homes)' };
+
+/** Find and book a place for a stay on a partner site. Merrymile earns a commission on bookings made this way. */
+function BookPanel({ t, s, onOpened, onClose }: { t: Trip; s: Stay; onOpened: () => void; onClose: () => void }) {
+    const nights = nightsBetween(s.from, s.to);
+    const g = t.book?.guests[String(s.id)];
+    const sites = t.book?.sites ?? [];
+    const [main, ...rest] = sites.length > 1 ? sites : ['', ...sites];
+    const href = (site: string) => `/go/stay/${s.id}?site=${site}&from=stay_card`;
+    const open = () => {
+        onOpened();
+        onClose();
     };
     return (
-        <Modal label="Compare hotels" onClose={onClose} wide>
-            <div className="row between">
-                <div>
-                    <h2>Compare stays in {city}</h2>
-                    <p className="muted sm">Up to 4 options, 4 and 5 star only, matched to your group's interests and needs.</p>
+        <Modal label={'Find a place in ' + s.city} onClose={onClose}>
+            <div className="stack">
+                <div className="row between" style={{ alignItems: 'flex-start' }}>
+                    <div>
+                        <h2>Find a place in {s.city}</h2>
+                        <p className="muted sm">
+                            {fd(s.from, { weekday: 'short', month: 'short', day: 'numeric' })} to {fd(s.to, { weekday: 'short', month: 'short', day: 'numeric' })} · {nights} {nights === 1 ? 'night' : 'nights'}
+                            {g ? ` · ${g.adults} ${g.adults === 1 ? 'adult' : 'adults'}${g.children ? `, ${g.children} ${g.children === 1 ? 'child' : 'children'}` : ''}` : ''}
+                        </p>
+                    </div>
+                    <button type="button" className="btn ghost sm" onClick={onClose}>
+                        Close
+                    </button>
                 </div>
-                <button className="btn ghost sm" onClick={onClose}>
-                    Close
+                {main && (
+                    <a className="btn coral" href={href(main)} target="_blank" rel="noopener sponsored" onClick={open}>
+                        {SITE_LABEL[main]} ↗
+                    </a>
+                )}
+                <div className="booksites">
+                    {rest.map((k) => (
+                        <a key={k} className={'btn ' + (main ? 'ghost' : 'coral')} href={href(k)} target="_blank" rel="noopener sponsored" onClick={open}>
+                            {main ? SITE_LABEL[k] : 'Search on ' + SITE_LABEL[k]} ↗
+                        </a>
+                    ))}
+                </div>
+                <p className="xs muted">
+                    Opens in a new tab with your dates and group filled in. Merrymile may earn a commission when you book, at no extra cost to you. We share only the place, dates and number of guests.
+                </p>
+            </div>
+        </Modal>
+    );
+}
+
+/** After someone opens a booking site: record what they booked. */
+function BookedIt({ t, s, onDone }: { t: Trip; s: Stay; onDone: () => void }) {
+    const [f, setF] = useState({ name: s.name.endsWith('(to choose)') ? '' : s.name, conf: '', cost: '' });
+    const [busy, setBusy] = useState(false);
+    if (!t.can.edit) {
+        return (
+            <div className="bookedit">
+                <span className="sm">
+                    <b>Booked it?</b> Tell the group in Chat so a Trip Admin or Planner marks it booked.
+                </span>
+                <button type="button" className="linkish xs" onClick={onDone}>
+                    Hide
                 </button>
             </div>
-            <div className="g4">
-                {opts.map((h, k) => (
-                    <div key={k} className="hot">
-                        <div className="ph" aria-hidden="true">
-                            {String.fromCharCode(65 + k)}
-                        </div>
-                        <div>
-                            <b>{h.name}</b>
-                            <div className="stars" aria-label={h.stars + ' stars'}>
-                                {'★'.repeat(h.stars)}
-                            </div>
-                            <div className="xs muted">
-                                {h.type} · {h.area}
-                            </div>
-                        </div>
-                        <div className="cost">
-                            <span className="sm">
-                                <b>[PRICE RANGE]</b> per room per night
-                            </span>
-                            <span className="xs muted">Guest score [SCORE] · checked [DATE]</span>
-                        </div>
-                        <ul>
-                            {h.yes.map((x) => (
-                                <li key={x}>
-                                    <span style={{ color: 'var(--ok)' }} aria-hidden="true">
-                                        ✓
-                                    </span>
-                                    {x}
-                                </li>
-                            ))}
-                            {h.no.map((x) => (
-                                <li key={x} className="no">
-                                    <span aria-hidden="true">–</span>
-                                    {x}
-                                </li>
-                            ))}
-                        </ul>
-                        <button className="btn" onClick={() => pick(k)}>
-                            Choose this one
-                        </button>
-                    </div>
-                ))}
+        );
+    }
+    const save = (e: React.FormEvent) => {
+        e.preventDefault();
+        setBusy(true);
+        const cost = t.can.money && f.cost !== '' ? Number(f.cost) : null;
+        act('patch', `/stays/${s.id}`, { name: f.name.trim() || s.name, status: 'booked', conf: f.conf.trim() || null }, {
+            onSuccess: () => (cost !== null ? act('patch', `/stays/${s.id}/cost`, { actual: cost }, { onFinish: onDone }) : onDone()),
+            onFinish: () => setBusy(false),
+        });
+    };
+    return (
+        <form className="bookedit stack" onSubmit={save}>
+            <div className="row between">
+                <b className="sm">Booked it? Add the details</b>
+                <button type="button" className="linkish xs" onClick={onDone}>
+                    Not yet
+                </button>
             </div>
-            <p className="xs muted">Sample results. Live options come from a hotel price service in a later release. Prices stay as ranges until you enter the actual cost.</p>
-        </Modal>
+            <div className="g3">
+                <Field id={'bk-n-' + s.id} label="Where you're staying">
+                    <input id={'bk-n-' + s.id} value={f.name} placeholder="Hotel or rental name" onChange={(e) => setF({ ...f, name: e.target.value })} />
+                </Field>
+                <Field id={'bk-c-' + s.id} label="Confirmation number">
+                    <input id={'bk-c-' + s.id} value={f.conf} onChange={(e) => setF({ ...f, conf: e.target.value })} />
+                </Field>
+                {t.can.money && (
+                    <Field id={'bk-p-' + s.id} label="Total cost (USD)">
+                        <input id={'bk-p-' + s.id} type="number" min="0" step="0.01" inputMode="decimal" value={f.cost} onChange={(e) => setF({ ...f, cost: e.target.value })} />
+                    </Field>
+                )}
+            </div>
+            <div>
+                <button type="submit" className="btn sm" disabled={busy}>
+                    Mark booked
+                </button>
+            </div>
+        </form>
     );
 }
 
@@ -118,8 +154,10 @@ function HotelIcon() {
     );
 }
 
-function StayCard({ t, s, onCompare, startOpen = false }: { t: Trip; s: Stay; onCompare: () => void; startOpen?: boolean }) {
+function StayCard({ t, s, startOpen = false }: { t: Trip; s: Stay; startOpen?: boolean }) {
     const [open, setOpen] = useState(startOpen);
+    const [finding, setFinding] = useState(false);
+    const [opened, setOpened] = useState(false);
     const [editing, setEditing] = useState(false);
     const tr = (id: string) => t.travelers.find((p) => String(p.id) === id);
     const nights = nightsBetween(s.from, s.to);
@@ -149,11 +187,11 @@ function StayCard({ t, s, onCompare, startOpen = false }: { t: Trip; s: Stay; on
                     </span>
                 </button>
                 <div className="row" style={{ flex: 'none', gap: 4 }}>
-                    {(s.status === 'booked' || !t.can.edit) && <Chip cls={s.status === 'booked' ? 'ok' : 'dash'}>{s.status === 'booked' ? 'Booked' : 'Planned'}</Chip>}
+                    {(s.status === 'booked' || !t.book) && <Chip cls={s.status === 'booked' ? 'ok' : 'dash'}>{s.status === 'booked' ? 'Booked' : 'Planned'}</Chip>}
                     <MoreMenu label={'More for ' + s.name} items={menu} />
                 </div>
             </div>
-            {t.can.edit && s.status !== 'booked' && (
+            {s.status !== 'booked' && t.book && !opened && (
                 <div className="staycta">
                     <span className="staycta-ic" aria-hidden="true">
                         <HotelIcon />
@@ -161,19 +199,23 @@ function StayCard({ t, s, onCompare, startOpen = false }: { t: Trip; s: Stay; on
                     <div className="grow" style={{ minWidth: 0 }}>
                         <b className="sm">Not booked yet</b>
                         <div className="xs muted">
-                            Compare 4 and 5 star options in {s.city} for {nights} {nights === 1 ? 'night' : 'nights'}, then book.
+                            Compare places in {s.city} for {nights} {nights === 1 ? 'night' : 'nights'}, with your dates and group filled in.
                         </div>
                     </div>
                     <div className="row staycta-btns">
-                        <button type="button" className="btn coral sm" onClick={onCompare}>
+                        <button type="button" className="btn coral sm" onClick={() => setFinding(true)}>
                             Compare and book
                         </button>
-                        <button type="button" className="btn ghost sm" onClick={() => act('patch', `/stays/${s.id}`, { status: 'booked' })}>
-                            Mark booked
-                        </button>
+                        {t.can.edit && (
+                            <button type="button" className="btn ghost sm" onClick={() => setOpened(true)}>
+                                Mark booked
+                            </button>
+                        )}
                     </div>
                 </div>
             )}
+            {s.status !== 'booked' && opened && <BookedIt t={t} s={s} onDone={() => setOpened(false)} />}
+            {finding && <BookPanel t={t} s={s} onOpened={() => setOpened(true)} onClose={() => setFinding(false)} />}
             {open && (
                 <div className="stack">
                     {editing && <StayEditor s={s} onClose={() => setEditing(false)} />}
@@ -301,7 +343,6 @@ function gapsOf(t: Trip): [string, number][] {
 }
 
 export function StaysTab({ trip: t }: { trip: Trip }) {
-    const [compare, setCompare] = useState<{ city: string; stay: Stay | null } | null>(null);
     const [city, setCity] = useState('');
     // Links can open a filter, e.g. ?tab=stays&filter=todo from the dashboard.
     const [flt, setFlt] = useState<StayFilter>(() => {
@@ -373,7 +414,7 @@ export function StaysTab({ trip: t }: { trip: Trip }) {
                 </div>
             )}
             {list.map((s) => (
-                <StayCard key={s.id + flt} t={t} s={s} startOpen={flt === 'nocost'} onCompare={() => setCompare({ city: s.city, stay: s })} />
+                <StayCard key={s.id + flt} t={t} s={s} startOpen={flt === 'nocost'} />
             ))}
             {flt !== 'all' && flt !== 'gaps' && !list.length && <div className="card muted">Nothing here.</div>}
             {!t.stays.length && <div className="card muted">No stays yet.</div>}
@@ -383,8 +424,13 @@ export function StaysTab({ trip: t }: { trip: Trip }) {
                         <label htmlFor="ns">Add a stay (city)</label>
                         <input id="ns" value={city} placeholder="City" onChange={(e) => setCity(e.target.value)} />
                     </div>
-                    <button className="btn coral" style={{ alignSelf: 'flex-end' }} onClick={() => (city.trim() ? setCompare({ city: city.trim(), stay: null }) : null)} disabled={!city.trim()}>
-                        Compare 4 and 5 star options
+                    <button
+                        className="btn coral"
+                        style={{ alignSelf: 'flex-end' }}
+                        disabled={!city.trim()}
+                        onClick={() => act('post', `/trips/${t.id}/stays`, { city: city.trim(), name: `Stay in ${city.trim()} (to choose)` }, { onSuccess: () => setCity('') })}
+                    >
+                        Add and find places
                     </button>
                     <button
                         className="btn ghost"
@@ -398,17 +444,6 @@ export function StaysTab({ trip: t }: { trip: Trip }) {
                         I already have one
                     </button>
                 </div>
-            )}
-            {compare && (
-                <CompareModal
-                    t={t}
-                    city={compare.city}
-                    stay={compare.stay}
-                    onClose={() => {
-                        setCompare(null);
-                        setCity('');
-                    }}
-                />
             )}
         </div>
     );

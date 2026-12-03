@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BookingLinkController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\ExpenseImportController;
@@ -79,6 +80,7 @@ Route::middleware('auth')->group(function () {
     Route::patch('/stays/{stay}/rooms', [LogisticsController::class, 'assignRoom']);
     Route::post('/stays/{stay}/rooms', [LogisticsController::class, 'addRoom']);
     Route::delete('/stays/{stay}', [LogisticsController::class, 'destroyStay']);
+    Route::get('/go/stay/{stay}', [BookingLinkController::class, 'stay'])->middleware('throttle:60,1');
     Route::post('/tickets/{ticket}/{action}', [LogisticsController::class, 'ticket'])->whereIn('action', ['add', 'ignore']);
 
     // Chat and decisions

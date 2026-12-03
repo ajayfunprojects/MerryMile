@@ -236,3 +236,20 @@ it('only lets a Trip Admin send an invite to a traveler without a login', functi
         $this->actingAs($r['admin'])->post("/trips/{$r['trip']->id}/travelers/{$minor->id}/invite", ['email' => 'kid@example.com'])->assertSessionHasErrors('email');
     }
 });
+
+it('lets everyone on the trip except Viewers open hotel booking links', function () {
+    $r = tripWithRoles();
+    $stay = $r['trip']->stays()->first();
+    foreach (['admin', 'planner', 'adult'] as $who) {
+        $this->actingAs($r[$who])->get("/go/stay/{$stay->id}?site=booking")->assertRedirect();
+        $this->actingAs($r[$who])->get("/trips/{$r['trip']->id}")->assertInertia(fn (Assert $p) => $p->where('trip.can.bookLinks', true)->whereNot('trip.book', null));
+    }
+    foreach (['viewer', 'outsider'] as $who) {
+        $this->actingAs($r[$who])->get("/go/stay/{$stay->id}?site=booking")->assertForbidden();
+    }
+    $this->actingAs($r['viewer'])->get("/trips/{$r['trip']->id}")->assertInertia(fn (Assert $p) => $p->where('trip.can.bookLinks', false)->where('trip.book', null));
+
+    // Archived trips are read-only: no booking links.
+    $r['trip']->update(['status' => 'archived', 'archived_at' => now()]);
+    $this->actingAs($r['admin'])->get("/go/stay/{$stay->id}")->assertForbidden();
+});

@@ -69,6 +69,12 @@ class TripAccess
         return $this->isMember() && $this->role() !== 'viewer';
     }
 
+    /** Open hotel booking links for the trip's stays: everyone on the trip but Viewers, until the trip is archived. */
+    public function canBookLinks(): bool
+    {
+        return $this->isMember() && $this->role() !== 'viewer' && ! $this->trip->isArchived();
+    }
+
     // ---------- Shared expenses (dev plan 4f) ----------
 
     /** Everyone on the trip except Viewers sees expenses and balances (also on archived trips). */
@@ -160,6 +166,7 @@ class TripAccess
             'expenses' => $this->canSeeExpenses(),
             'add-expense' => $this->canAddExpense(),
             'families' => $this->canManageFamilies(),
+            'book-links' => $this->canBookLinks(),
         };
         abort_unless($ok, 403, 'You do not have permission to do that on this trip.');
 
@@ -178,6 +185,7 @@ class TripAccess
             'personal' => $this->canSeePersonalData(),
             'expenses' => $this->canSeeExpenses(),
             'addExpense' => $this->canAddExpense(),
+            'bookLinks' => $this->canBookLinks(),
         ];
     }
 }

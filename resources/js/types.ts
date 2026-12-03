@@ -145,6 +145,8 @@ export interface Trip {
     otherMembers: { id: number; name: string; key: string; role: Role; addons: Addon[]; isMe: boolean }[];
     days: Day[];
     stays: Stay[];
+    // Hotel booking links: only for people who may open them (not Viewers)
+    book: { sites: string[]; guests: Record<string, { adults: number; children: number }> } | null;
     legs: Leg[];
     chat: Message[];
     poll: Poll | null;

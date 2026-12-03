@@ -473,3 +473,5 @@ span.chip.payopt .linkish{white-space:nowrap}
 .staycta-ic{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--surface);color:var(--coral);flex:none;box-shadow:0 1px 2px rgba(20,33,43,.08)}
 .staycta-btns{gap:8px;flex:none}
 @media (max-width:560px){.staycta-btns{width:100%}.staycta-btns .btn{flex:1}}
+.booksites{display:flex;flex-wrap:wrap;gap:8px}.booksites .btn{flex:1 1 150px}
+.bookedit{padding:12px 14px;border-radius:16px;background:var(--raised);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}.bookedit.stack{align-items:stretch}

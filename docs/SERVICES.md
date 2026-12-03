@@ -22,7 +22,8 @@ Last updated: 2026-12-05.
 | 8 | Microsoft sign-in | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | Optional | Free | No Microsoft button |
 | 9 | Your own domain | (Laravel Cloud domain settings), then `APP_URL` | Optional, needed for 6 and 10 | About $10–20 a year | Site stays on `….laravel.cloud` |
 | 10 | Forward-your-tickets inbox | `INBOUND_EMAIL_DOMAIN` + an inbound mail service | Later (not built yet) | — | Address shown, mail not received |
-| 11 | Hotel and flight prices | Not decided (goes through `app/Services/Pricing`) | Later (not built yet) | — | `[PRICE RANGE]` placeholders |
+| 11 | Hotel booking links: Stay22 (earns commission) | `STAY22_AID` | **To do**: sign up when ready; built and working without it | Free | Links open a plain Booking.com search that earns nothing |
+| 11b | Live hotel and flight prices in the app | Not decided (goes through `app/Services/Pricing`) | Later (Phase 2) | — | No prices shown before leaving for the partner site |
 | 12 | Visa rules data | Passport Index dataset (likely no key) | Later (not built yet) | Free dataset | Sample rules for US passports |
 | 13 | Real map tiles | e.g. MapTiler key | Later (not built yet) | Free tier | Stylized route drawing |
 | 14 | Live chat updates | Laravel Reverb (part of Laravel Cloud) | Later (not built yet) | Included in Laravel Cloud plans | Chat refreshes every 5 seconds |
@@ -59,6 +60,20 @@ host mail servers, and bounces, blocklists and security would be ours to handle.
 6. Test: invite yourself to a trip (People → Send invite) and use "Forgot password" once.
 - If Postmark refuses a message, the invite is still saved and the admin is told to copy the link instead.
 - Postmark's API package (`MAIL_MAILER=postmark`) would also work but needs `symfony/postmark-mailer`; not used.
+
+### 11. Stay22 (hotel booking links that earn a commission)
+Chosen over Travelpayouts, which closed its hotel search (Hotellook) in October 2025. One free Stay22 account covers
+Booking.com, Expedia, Hotels.com, Vrbo, Agoda and Trip.com, sends each visitor to their local site, and "roam" picks
+the site most likely to convert. Fits US, EU and South American trips.
+1. Sign up free at [hub.stay22.com](https://hub.stay22.com/en/auth/signup) with the public website (Stay22 and the
+   booking sites expect one).
+2. Copy your **affiliate ID (AID)** and set `STAY22_AID` in Laravel Cloud. Deploy.
+3. Check: open a stay that is not booked → Compare and book → the buttons now read "See hotels and prices",
+   Booking.com, Expedia and Vrbo. Earnings show in the Stay22 dashboard under campaign `merrymile`, split by
+   `stay_card`, `home` and `overview`.
+- What leaves Merrymile: place (city, map point), dates, number of adults and children, children's ages. Nothing else.
+- Clicks are counted in `booking_clicks` (trip, stay, site, where in the app; no user).
+- The commission note ("Merrymile may earn a commission…") is required in the US and EU; keep it.
 
 ### 7. Google sign-in (optional)
 1. In [Google Cloud Console](https://console.cloud.google.com) → **APIs & Services → Credentials**, create an **OAuth client ID** (Web application).
