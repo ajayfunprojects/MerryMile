@@ -5,6 +5,7 @@ import { RouteMap } from '../route-map';
 import { act, Chip, MoreMenu } from '../ui';
 import { Who } from './person';
 import { covered, groupInterests, live, scrollToDay } from './shared';
+import { OnSubBar } from './subbar';
 
 type Filter = 'all' | 'booked' | 'suggested' | 'warn';
 const shows = (x: Item, flt: Filter) => flt === 'all' || (flt === 'warn' ? !!x.warn : x.status === flt);
@@ -230,12 +231,14 @@ export function ItineraryTab({ trip: t }: { trip: Trip }) {
                         ))}
                     </div>
                 )}
-                <div className="stats" role="group" aria-label="Show activities">
-                    {tile('all', t.days.length, t.days.length === 1 ? 'Day · show all' : 'Days · show all')}
-                    {tile('booked', cnt('booked'), 'Booked')}
-                    {tile('suggested', cnt('suggested'), 'To review', 'var(--coral)')}
-                    {tile('warn', warns.length, 'Warnings')}
-                </div>
+                <OnSubBar>
+                    <div className="stats" role="group" aria-label="Show activities">
+                        {tile('all', t.days.length, t.days.length === 1 ? 'Day · show all' : 'Days · show all')}
+                        {tile('booked', cnt('booked'), 'Booked')}
+                        {tile('suggested', cnt('suggested'), 'To review', 'var(--coral)')}
+                        {tile('warn', warns.length, 'Warnings')}
+                    </div>
+                </OnSubBar>
                 {t.days.length > 1 && (
                     <div className="row" style={{ justifyContent: 'flex-end' }}>
                         <label className="sr" htmlFor="jump-day">

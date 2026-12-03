@@ -10,6 +10,7 @@ import { ItineraryTab } from '../../components/trip/itinerary';
 import { OverviewTab } from '../../components/trip/overview';
 import { Go, resolveTab, scrollToDay, Section, VIEWS } from '../../components/trip/shared';
 import { StaysTab } from '../../components/trip/stays';
+import { SubBarSlot } from '../../components/trip/subbar';
 import { TravelTab } from '../../components/trip/travel';
 import { SettingsTab } from '../../components/trip/settings';
 import { TravelersTab } from '../../components/trip/travelers';
@@ -56,6 +57,7 @@ export default function ShowTrip({ trip, tab: initialTab }: { trip: Trip; tab: s
         settings: { '': <SettingsTab trip={trip} /> },
     };
     const sub = VIEWS[at.section];
+    const [slot, setSlot] = useState<HTMLElement | null>(null);
 
     return (
         <Shell active="trips" tripNav={<TripNavBar trip={trip} section={at.section} go={go} />}>
@@ -63,16 +65,21 @@ export default function ShowTrip({ trip, tab: initialTab }: { trip: Trip; tab: s
             <main className="stack">
                 <TripHeader trip={trip} section={at.section} go={go} />
                 {sub && (
-                    <nav className="seg subnav" aria-label={at.section === 'plan' ? 'Plan views' : 'Money views'}>
-                        {sub.map(([k, l]) => (
-                            <button key={k} type="button" aria-pressed={at.view === k} onClick={() => go(at.section, k)}>
-                                {l}
-                                {badge(trip, at.section, k) > 0 && <span className="subbadge">{badge(trip, at.section, k)}</span>}
-                            </button>
-                        ))}
-                    </nav>
+                    <div className="subrow">
+                        <nav className="subtabs" aria-label={at.section === 'plan' ? 'Plan views' : 'Money views'}>
+                            {sub.map(([k, l]) => (
+                                <button key={k} type="button" aria-pressed={at.view === k} onClick={() => go(at.section, k)}>
+                                    {l}
+                                    {badge(trip, at.section, k) > 0 && <span className="subbadge">{badge(trip, at.section, k)}</span>}
+                                </button>
+                            ))}
+                        </nav>
+                        <div className="subextra" ref={setSlot}></div>
+                    </div>
                 )}
-                <Fragment key={at.section + ':' + at.view}>{views[at.section][at.view]}</Fragment>
+                <SubBarSlot.Provider value={sub ? slot : null}>
+                    <Fragment key={at.section + ':' + at.view}>{views[at.section][at.view]}</Fragment>
+                </SubBarSlot.Provider>
                 <AddMenu trip={trip} go={go} />
             </main>
         </Shell>

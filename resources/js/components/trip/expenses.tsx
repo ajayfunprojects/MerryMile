@@ -6,6 +6,7 @@ import { act, Field, MoreMenu, useToast } from '../ui';
 import { ExpenseImport } from './expense-import';
 import { Who } from './person';
 import { Go } from './shared';
+import { OnSubBar } from './subbar';
 
 type Expense = Money['expenses'][number];
 
@@ -447,26 +448,28 @@ export function ExpensesTab({ trip: t, view = 'expenses', go }: { trip: Trip; vi
     return (
         <div className="layout">
             <div className="stack">
-                <div className="stats" role="group" aria-label="Show expenses">
-                    <button type="button" className="stat statbtn" aria-pressed={show === 'all'} onClick={() => pick('all')}>
-                        <b>{usd(total)}</b>
-                        <span>Spent together · all</span>
-                    </button>
-                    <button type="button" className="stat statbtn" aria-pressed={show === 'mine'} disabled={!mine} onClick={() => pick('mine')}>
-                        <b className={mine && mine.balance > 0 ? 'pos' : mine && mine.balance < 0 ? 'neg' : ''}>{mine ? usd(Math.abs(mine.balance)) : '—'}</b>
-                        <span>{!mine ? 'Not traveling' : mine.balance > 0 ? 'You get back' : mine.balance < 0 ? 'You owe' : 'You are settled'}</span>
-                    </button>
-                    <button type="button" className="stat statbtn" aria-pressed={show === 'paid'} disabled={!mine} onClick={() => pick('paid')}>
-                        <b>{usd(paidByMe.reduce((n, e) => n + e.amount, 0))}</b>
-                        <span>
-                            Paid by you · {paidByMe.length} {paidByMe.length === 1 ? 'expense' : 'expenses'}
-                        </span>
-                    </button>
-                    <button type="button" className="stat statbtn" disabled={!m.expenses.length} onClick={toPayments}>
-                        <b>{toSettle}</b>
-                        <span>Payments to settle</span>
-                    </button>
-                </div>
+                <OnSubBar>
+                    <div className="stats" role="group" aria-label="Show expenses">
+                        <button type="button" className="stat statbtn" aria-pressed={show === 'all'} onClick={() => pick('all')}>
+                            <b>{usd(total)}</b>
+                            <span>Spent together · all</span>
+                        </button>
+                        <button type="button" className="stat statbtn" aria-pressed={show === 'mine'} disabled={!mine} onClick={() => pick('mine')}>
+                            <b className={mine && mine.balance > 0 ? 'pos' : mine && mine.balance < 0 ? 'neg' : ''}>{mine ? usd(Math.abs(mine.balance)) : '—'}</b>
+                            <span>{!mine ? 'Not traveling' : mine.balance > 0 ? 'You get back' : mine.balance < 0 ? 'You owe' : 'You are settled'}</span>
+                        </button>
+                        <button type="button" className="stat statbtn" aria-pressed={show === 'paid'} disabled={!mine} onClick={() => pick('paid')}>
+                            <b>{usd(paidByMe.reduce((n, e) => n + e.amount, 0))}</b>
+                            <span>
+                                Paid by you · {paidByMe.length} {paidByMe.length === 1 ? 'expense' : 'expenses'}
+                            </span>
+                        </button>
+                        <button type="button" className="stat statbtn" disabled={!m.expenses.length} onClick={toPayments}>
+                            <b>{toSettle}</b>
+                            <span>Payments to settle</span>
+                        </button>
+                    </div>
+                </OnSubBar>
                 {form === 'new' || editing ? (
                     <ExpenseForm key={editing?.id ?? 'new'} t={t} m={m} edit={editing} onClose={() => setForm(null)} />
                 ) : (

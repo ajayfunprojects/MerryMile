@@ -4,6 +4,7 @@ import { addDays, D, fd, money, nightsBetween } from '../../lib/util';
 import type { Stay, Trip } from '../../types';
 import { act, Avs, Chip, Field, Modal, MoreMenu } from '../ui';
 import { Who } from './person';
+import { OnSubBar } from './subbar';
 
 function CompareModal({ t, city, stay, onClose }: { t: Trip; city: string; stay: Stay | null; onClose: () => void }) {
     const opts = hotelOpts(city);
@@ -297,28 +298,30 @@ export function StaysTab({ trip: t }: { trip: Trip }) {
     }[flt];
     return (
         <div className="stack">
-            <div className="stats" role="group" aria-label="Show stays">
-                <button type="button" className="stat statbtn" aria-pressed={flt === 'all'} onClick={() => pick('all')}>
-                    <b>{t.stays.length}</b>
-                    <span>Stays · all</span>
-                </button>
-                <button type="button" className="stat statbtn" aria-pressed={flt === 'gaps'} onClick={() => pick('gaps')}>
-                    <b className={uncovered ? 'neg' : ''}>
-                        {nights - uncovered}/{nights}
-                    </b>
-                    <span>{uncovered ? 'Nights covered · see gaps' : 'Nights covered'}</span>
-                </button>
-                <button type="button" className="stat statbtn" aria-pressed={flt === 'todo'} disabled={!t.stays.length} onClick={() => pick('todo')}>
-                    <b>
-                        {booked}/{t.stays.length}
-                    </b>
-                    <span>{booked < t.stays.length ? 'Booked · see the rest' : 'Booked'}</span>
-                </button>
-                <button type="button" className="stat statbtn" aria-pressed={flt === 'nocost'} disabled={!t.can.money || !t.stays.length} onClick={() => pick('nocost')}>
-                    <b>{t.can.money ? money(spent) || '$0' : 'Hidden'}</b>
-                    <span>{t.can.money && noCost.length ? `Actual cost · ${noCost.length} to enter` : 'Actual cost entered'}</span>
-                </button>
-            </div>
+            <OnSubBar>
+                <div className="stats" role="group" aria-label="Show stays">
+                    <button type="button" className="stat statbtn" aria-pressed={flt === 'all'} onClick={() => pick('all')}>
+                        <b>{t.stays.length}</b>
+                        <span>Stays · all</span>
+                    </button>
+                    <button type="button" className="stat statbtn" aria-pressed={flt === 'gaps'} onClick={() => pick('gaps')}>
+                        <b className={uncovered ? 'neg' : ''}>
+                            {nights - uncovered}/{nights}
+                        </b>
+                        <span>{uncovered ? 'Nights covered · see gaps' : 'Nights covered'}</span>
+                    </button>
+                    <button type="button" className="stat statbtn" aria-pressed={flt === 'todo'} disabled={!t.stays.length} onClick={() => pick('todo')}>
+                        <b>
+                            {booked}/{t.stays.length}
+                        </b>
+                        <span>{booked < t.stays.length ? 'Booked · see the rest' : 'Booked'}</span>
+                    </button>
+                    <button type="button" className="stat statbtn" aria-pressed={flt === 'nocost'} disabled={!t.can.money || !t.stays.length} onClick={() => pick('nocost')}>
+                        <b>{t.can.money ? money(spent) || '$0' : 'Hidden'}</b>
+                        <span>{t.can.money && noCost.length ? `Actual cost · ${noCost.length} to enter` : 'Actual cost entered'}</span>
+                    </button>
+                </div>
+            </OnSubBar>
             {flt !== 'all' && (
                 <div className="row between sm">
                     <span className="muted">{note}</span>

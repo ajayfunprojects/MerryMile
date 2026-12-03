@@ -5,6 +5,7 @@ import { act, Av, Chip, Field, useToast } from '../ui';
 import { FlightField, FlightValue } from './flight-input';
 import { Who } from './person';
 import { flightKey, FlightLine, FlightStatusBar, liveTime, useFlightStatus } from './flight-status';
+import { OnSubBar } from './subbar';
 
 const TIME_TICKS: [number, string][] = [
     [360, '6 AM'],
@@ -173,24 +174,26 @@ export function TravelTab({ trip: t }: { trip: Trip }) {
     return (
         <div className="layout">
             <div className="stack">
-                <div className="stats">
-                    <div className="stat">
-                        <b style={{ color: 'var(--ok)' }}>{cnt.ok}</b>
-                        <span>Arrivals on time</span>
+                <OnSubBar>
+                    <div className="stats">
+                        <div className="stat">
+                            <b style={{ color: 'var(--ok)' }}>{cnt.ok}</b>
+                            <span>Arrivals on time</span>
+                        </div>
+                        <div className="stat">
+                            <b style={{ color: cnt.warn + cnt.bad ? 'var(--coral)' : 'inherit' }}>{cnt.warn + cnt.bad}</b>
+                            <span>Tight or late</span>
+                        </div>
+                        <div className="stat">
+                            <b>{t.legs.length}</b>
+                            <span>Transfers</span>
+                        </div>
+                        <div className="stat">
+                            <b>{t.can.money ? money(legTot) || '$0' : 'Hidden'}</b>
+                            <span>Transfer cost entered</span>
+                        </div>
                     </div>
-                    <div className="stat">
-                        <b style={{ color: cnt.warn + cnt.bad ? 'var(--coral)' : 'inherit' }}>{cnt.warn + cnt.bad}</b>
-                        <span>Tight or late</span>
-                    </div>
-                    <div className="stat">
-                        <b>{t.legs.length}</b>
-                        <span>Transfers</span>
-                    </div>
-                    <div className="stat">
-                        <b>{t.can.money ? money(legTot) || '$0' : 'Hidden'}</b>
-                        <span>Transfer cost entered</span>
-                    </div>
-                </div>
+                </OnSubBar>
                 {t.can.personal ? (
                     <section className="card stack">
                         <div className="row between">

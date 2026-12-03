@@ -3,6 +3,7 @@ import { fd, money, todayIso } from '../../lib/util';
 import type { Day, Item, Trip } from '../../types';
 import { act, Chip, Field, MoreMenu } from '../ui';
 import { Go, scrollToDay } from './shared';
+import { OnSubBar } from './subbar';
 
 type Filter = 'all' | 'tobook' | 'booked' | 'ideas';
 type Row = { x: Item; d: Day };
@@ -33,34 +34,36 @@ export function ActivitiesTab({ trip: t, go }: { trip: Trip; go: Go }) {
 
     return (
         <div className="stack">
-            <div className="stats" role="group" aria-label="Show activities">
-                <button type="button" className="stat statbtn" aria-pressed={flt === 'all'} onClick={() => pick('all')}>
-                    <b>{rows.length}</b>
-                    <span>activities</span>
-                </button>
-                <button type="button" className="stat statbtn" aria-pressed={flt === 'tobook'} disabled={!toBook.length} onClick={() => pick('tobook')}>
-                    <b>{toBook.length}</b>
-                    <span>to book</span>
-                </button>
-                <button type="button" className="stat statbtn" aria-pressed={flt === 'booked'} disabled={!booked.length} onClick={() => pick('booked')}>
-                    <b>
-                        {booked.length}/{rows.length - ideas.length}
-                    </b>
-                    <span>booked</span>
-                </button>
-                {ideas.length > 0 && (
-                    <button type="button" className="stat statbtn" aria-pressed={flt === 'ideas'} onClick={() => pick('ideas')}>
-                        <b>{ideas.length}</b>
-                        <span>ideas to review</span>
+            <OnSubBar>
+                <div className="stats" role="group" aria-label="Show activities">
+                    <button type="button" className="stat statbtn" aria-pressed={flt === 'all'} onClick={() => pick('all')}>
+                        <b>{rows.length}</b>
+                        <span>activities</span>
                     </button>
-                )}
-                {t.can.money && (
-                    <div className="stat">
-                        <b>{money(spent) || '$0'}</b>
-                        <span>actual cost entered</span>
-                    </div>
-                )}
-            </div>
+                    <button type="button" className="stat statbtn" aria-pressed={flt === 'tobook'} disabled={!toBook.length} onClick={() => pick('tobook')}>
+                        <b>{toBook.length}</b>
+                        <span>to book</span>
+                    </button>
+                    <button type="button" className="stat statbtn" aria-pressed={flt === 'booked'} disabled={!booked.length} onClick={() => pick('booked')}>
+                        <b>
+                            {booked.length}/{rows.length - ideas.length}
+                        </b>
+                        <span>booked</span>
+                    </button>
+                    {ideas.length > 0 && (
+                        <button type="button" className="stat statbtn" aria-pressed={flt === 'ideas'} onClick={() => pick('ideas')}>
+                            <b>{ideas.length}</b>
+                            <span>ideas to review</span>
+                        </button>
+                    )}
+                    {t.can.money && (
+                        <div className="stat">
+                            <b>{money(spent) || '$0'}</b>
+                            <span>actual cost entered</span>
+                        </div>
+                    )}
+                </div>
+            </OnSubBar>
 
             {t.can.edit && t.days.length > 0 && (adding ? <AddForm t={t} onClose={() => setAdding(false)} /> : (
                 <div className="row">

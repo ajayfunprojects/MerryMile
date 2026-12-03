@@ -343,14 +343,11 @@ span.chip.payopt .linkish{white-space:nowrap}
   .navlinks .nav{flex-direction:column;gap:4px;font-size:12px;padding:10px 6px;border-radius:18px;width:72px;justify-content:center;text-align:center}
   .tripnav{display:none}
 }
-.tabs.sections .tab[aria-current=page]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(20,33,43,.18)}
-.subnav{align-self:flex-start}
 .subbadge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--coral);color:var(--on-coral);font:700 11px var(--font)}
 .avbtn{border:0;background:none;padding:0;cursor:pointer;border-radius:999px;color:inherit}.avbtn:hover{opacity:.85}
 /* Phones, inside a trip: the bottom bar shows the trip's sections instead. */
 @media (max-width:860px){
   .app.in-trip .navlinks{display:none}
-  .app.in-trip .tabs.sections{display:none}
   .tripnav{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 24px -16px rgba(20,33,43,.3)}
   .tripnav .nav{flex-direction:column;gap:3px;font-size:11px;padding:6px 2px;min-height:54px;border-radius:16px;justify-content:center}
 }
@@ -428,6 +425,31 @@ span.chip.payopt .linkish{white-space:nowrap}
 .actform{margin:10px 0 0 22px;display:flex;flex-direction:column;gap:10px;background:var(--raised);border-radius:16px;padding:14px}
 @media (max-width:560px){.actmain{flex-wrap:wrap}.actmain>.row{margin-left:22px}.actform{margin-left:0}}
 @media (max-width:560px){
-  .subnav{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}.subnav button{padding:8px 12px;white-space:nowrap;flex:none}
+
   .actmain>.grow{flex:1 1 calc(100% - 24px)}
 }
+/* Trip navigation: section tabs sit on the header's bottom edge; sub-tabs are smaller and share a row with the view's filters. */
+.hero.tripbar{padding:18px 22px 0;display:flex;flex-direction:column;gap:10px}
+.backlink{display:inline-block;color:var(--muted);font-weight:600;font-size:13px;text-decoration:none;margin-bottom:2px}.backlink:hover{color:var(--ink)}
+.ttabs{display:flex;gap:26px;overflow-x:auto;scrollbar-width:none}
+.ttabs button{border:0;background:none;font:600 15px var(--font);color:var(--muted);padding:8px 2px 12px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.ttabs button:hover{color:var(--ink)}
+.ttabs button[aria-current=page]{color:var(--ink);border-bottom-color:var(--brand)}
+.subrow{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px}
+.subtabs{display:flex;gap:2px;max-width:100%}
+.subtabs button{border:0;background:none;font:600 14px var(--font);color:var(--muted);padding:7px 12px;border-radius:10px;cursor:pointer;min-height:36px;white-space:nowrap;display:inline-flex;align-items:center}
+.subtabs button:hover{color:var(--ink)}
+.subtabs button[aria-pressed=true]{color:var(--chip-ink);background:var(--chip)}
+.subextra:empty{display:none}
+.subextra{display:flex;align-items:center;flex:1 1 0;min-width:280px;border-left:1px solid var(--line);padding-left:14px}
+@media print{.ttabs,.subtabs{display:none!important}}
+@media (max-width:860px){
+  .app.in-trip .ttabs{display:none}
+  .app.in-trip .hero.tripbar{padding-bottom:18px}
+}
+@media (max-width:560px){
+  .subtabs{overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}.subtabs button{flex:none}
+  .subextra{border-left:0;padding-left:0;flex-basis:100%;min-width:0}
+}
+@media (max-width:560px){.hero.tripbar h1{font-size:26px}.hero.tripbar>.row{gap:10px}.hero.tripbar>.row>.row{gap:6px}}
+@media (max-width:560px){.subextra .stats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%}.subextra .stat{flex:none;white-space:nowrap}}

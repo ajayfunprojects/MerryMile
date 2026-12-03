@@ -136,44 +136,44 @@ export function TripHeader({ trip: t, section, go }: { trip: Trip; section: Sect
     ];
     return (
         <div className="stack">
-            <div className="row">
-                <Link className="btn ghost sm" href="/trips">
-                    ‹ All trips
-                </Link>
-            </div>
-            <div className="row between hero">
-                <div>
-                    <h1>{t.name}</h1>
-                    <p className="muted">
-                        {fd(t.start, { month: 'short', day: 'numeric' })} to {fd(t.end, { month: 'short', day: 'numeric', year: 'numeric' })} · {placesLabel(t.dests)}
-                    </p>
+            <div className="hero tripbar">
+                <div className="row between">
+                    <div>
+                        <Link className="backlink" href="/trips">
+                            ‹ All trips
+                        </Link>
+                        <h1>{t.name}</h1>
+                        <p className="muted">
+                            {fd(t.start, { month: 'short', day: 'numeric' })} to {fd(t.end, { month: 'short', day: 'numeric', year: 'numeric' })} · {placesLabel(t.dests)}
+                        </p>
+                    </div>
+                    <div className="row">
+                        <button type="button" className="avbtn" onClick={() => go('people')} aria-label={`${people.length} travelers: open People`}>
+                            <Avs people={people} />
+                        </button>
+                        <Chip cls={stageCls}>{stage}</Chip>
+                        <MoreMenu
+                            label="Share or export"
+                            trigger="Share"
+                            items={[
+                                { label: 'Export PDF', onSelect: () => window.open(`/trips/${t.id}/print`, '_blank', 'noopener') },
+                                ...(t.money ? [{ label: 'Settle-up summary', onSelect: () => window.open(`/trips/${t.id}/settle-up`, '_blank', 'noopener') }] : []),
+                                { label: 'Add to calendar (.ics)', onSelect: () => (window.location.href = `/trips/${t.id}/calendar.ics`) },
+                            ]}
+                        />
+                        <SearchButton trips={[t]} here={{ id: t.id, go }} />
+                        <MoreMenu label="More trip actions" items={more} />
+                    </div>
                 </div>
-                <div className="row">
-                    <button type="button" className="avbtn" onClick={() => go('people')} aria-label={`${people.length} travelers: open People`}>
-                        <Avs people={people} />
-                    </button>
-                    <Chip cls={stageCls}>{stage}</Chip>
-                    <MoreMenu
-                        label="Share or export"
-                        trigger="Share"
-                        items={[
-                            { label: 'Export PDF', onSelect: () => window.open(`/trips/${t.id}/print`, '_blank', 'noopener') },
-                            ...(t.money ? [{ label: 'Settle-up summary', onSelect: () => window.open(`/trips/${t.id}/settle-up`, '_blank', 'noopener') }] : []),
-                            { label: 'Add to calendar (.ics)', onSelect: () => (window.location.href = `/trips/${t.id}/calendar.ics`) },
-                        ]}
-                    />
-                    <SearchButton trips={[t]} here={{ id: t.id, go }} />
-                    <MoreMenu label="More trip actions" items={more} />
-                </div>
+                <nav className="ttabs" aria-label="Trip sections">
+                    {tripSections(t).map(([k, l]) => (
+                        <button key={k} type="button" aria-current={section === k ? 'page' : undefined} onClick={() => go(k)}>
+                            {l}
+                        </button>
+                    ))}
+                </nav>
             </div>
             {t.archived && <div className="warnbox">This trip is archived and read-only. {t.can.adminRole ? 'Reopen it to make changes.' : ''}</div>}
-            <nav className="tabs sections" aria-label="Trip sections">
-                {tripSections(t).map(([k, l]) => (
-                    <button key={k} type="button" className="tab" aria-current={section === k ? 'page' : undefined} onClick={() => go(k)}>
-                        {l}
-                    </button>
-                ))}
-            </nav>
             {modal === 'invite' && <InviteModal trip={t} onClose={() => setModal(null)} />}
         </div>
     );
