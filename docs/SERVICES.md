@@ -17,7 +17,7 @@ Last updated: 2026-12-05.
 | 3 | Anthropic (Claude) for AI trip planning | `ANTHROPIC_API_KEY` | **Done**, tested live | Pay as you go (set a monthly limit) | Labelled sample plans |
 | 4 | Flight data: AeroDataBox *(recommended)* | `AERODATABOX_API_KEY` | **To do** | Free Basic plan | Sample flight status; travelers type flight times |
 | 5 | Flight data: AirLabs *(optional second choice)* | `AIRLABS_API_KEY` | Optional | Free tier (reportedly personal use only) | — |
-| 6 | Email sending: Postmark, over SMTP | `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | **To do** (no code change needed) | Free for 100 emails a month, then about $15 a month for 10,000 | Invites and password resets are only written to the log; admins copy invite links by hand |
+| 6 | Email sending: Postmark, over SMTP | `MAIL_MAILER`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | **To do, on hold** until you sign up (no code change needed; steps below) | Free for 100 emails a month, then about $15 a month for 10,000 | Invites and password resets are only written to the log; admins copy invite links by hand |
 | 7 | Google sign-in | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional | Free | No Google button |
 | 8 | Microsoft sign-in | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | Optional | Free | No Microsoft button |
 | 9 | Your own domain | (Laravel Cloud domain settings), then `APP_URL` | Optional, needed for 6 and 10 | About $10–20 a year | Site stays on `….laravel.cloud` |
