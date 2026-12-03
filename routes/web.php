@@ -110,6 +110,7 @@ Route::middleware('auth')->group(function () {
     Route::delete('/trips/{trip}/travelers/{traveler}', [MemberController::class, 'removeTraveler']);
     Route::post('/trips/{trip}/invites', [MemberController::class, 'invite'])->middleware('throttle:20,1');
     Route::delete('/trips/{trip}/invites/{invite}', [MemberController::class, 'revokeInvite']);
+    Route::post('/trips/{trip}/travelers/{traveler}/invite', [MemberController::class, 'inviteTraveler'])->middleware('throttle:20,1');
 
     // Saved travelers
     Route::get('/travelers', [TravelerController::class, 'index']);

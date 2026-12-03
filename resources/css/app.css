@@ -467,3 +467,4 @@ span.chip.payopt .linkish{white-space:nowrap}
   .tb-actions .btn.sm{min-height:34px;padding:4px 12px}.tb-actions .btn.icon,.tb-actions .more-btn:not(.has-text){width:36px;min-width:36px;padding:0}
 }
 @media (max-width:560px){.subextra .stats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%}.subextra .stat{flex:none;white-space:nowrap}}
+.invrow{display:flex;gap:8px;align-items:center;max-width:520px}.invrow input{flex:1;min-width:0;height:40px;min-height:40px;border-radius:12px}.invrow .btn{flex:none}

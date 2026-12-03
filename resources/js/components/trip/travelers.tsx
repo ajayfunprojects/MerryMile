@@ -1,7 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { ADDON_LABEL, copy, ROLE_LABEL } from '../../lib/util';
-import type { Addon, RosterEntry, Trip } from '../../types';
+import type { Addon, RosterEntry, Trip, TripTraveler } from '../../types';
 import { act, Av, Chip, MoreMenu, ToggleChip, useToast } from '../ui';
 import { InviteModal } from './header';
 import { Who } from './person';
@@ -170,6 +170,54 @@ function Families({ t }: { t: Trip }) {
     );
 }
 
+/** Trip Admins: send a traveler without a login an invite. Accepting links this profile to their new account. */
+function InviteTraveler({ t, p }: { t: Trip; p: TripTraveler }) {
+    const toast = useToast();
+    const sent = t.invites.find((i) => i.travelerId === p.id);
+    const [email, setEmail] = useState(p.email || sent?.email || '');
+    const [busy, setBusy] = useState(false);
+    const [err, setErr] = useState('');
+    const same = !!sent && email.trim().toLowerCase() === sent.email;
+    const send = (e: React.FormEvent) => {
+        e.preventDefault();
+        setBusy(true);
+        setErr('');
+        act('post', `/trips/${t.id}/travelers/${p.id}/invite`, { email: email.trim() }, { onError: (er) => setErr(er.email || 'Could not send the invite.'), onFinish: () => setBusy(false) });
+    };
+    return (
+        <div className="stack" style={{ gap: 6 }}>
+            <form className="invrow" onSubmit={send}>
+                <label className="sr" htmlFor={'inv-' + p.id}>
+                    {p.first}’s email
+                </label>
+                <input id={'inv-' + p.id} type="email" autoComplete="off" placeholder={`${p.first}’s email`} value={email} onChange={(e) => setEmail(e.target.value)} aria-invalid={!!err} />
+                <button type="submit" className={'btn sm' + (same ? ' ghost' : '')} disabled={busy || !email.trim()}>
+                    {busy ? 'Sending…' : same ? 'Resend invite' : 'Send invite'}
+                </button>
+            </form>
+            {err && (
+                <span className="xs" style={{ color: 'var(--bad)' }} role="alert">
+                    {err}
+                </span>
+            )}
+            {sent ? (
+                <span className="xs muted">
+                    Invite sent to {sent.email}, waiting for them to join.{' '}
+                    <button type="button" className="linkish xs" onClick={() => copy(sent.link, toast, 'Invite link copied.')}>
+                        Copy link
+                    </button>{' '}
+                    ·{' '}
+                    <button type="button" className="linkish xs" onClick={() => act('delete', `/trips/${t.id}/invites/${sent.id}`)}>
+                        Cancel invite
+                    </button>
+                </span>
+            ) : (
+                <span className="xs muted">No login yet. Send an invite so {p.first} can see the trip and add their own details.</span>
+            )}
+        </div>
+    );
+}
+
 export function TravelersTab({ trip: t }: { trip: Trip }) {
     const toast = useToast();
     const v = !t.can.personal;
@@ -227,9 +275,11 @@ export function TravelersTab({ trip: t }: { trip: Trip }) {
                         </Chip>
                     ) : p.member ? (
                         <RoleControls t={t} member={p.member} />
-                    ) : (
-                        <span className="xs muted">Traveling without a login. Invite them by email to give them access.</span>
-                    )}
+                    ) : t.can.admin && !p.hasLogin ? (
+                        <InviteTraveler t={t} p={p} />
+                    ) : !p.hasLogin ? (
+                        <span className="xs muted">Traveling without a login.</span>
+                    ) : null}
                     {!v && (
                         <div className="wrap">
                             {(p.diet || []).map((x) => (
@@ -267,7 +317,7 @@ export function TravelersTab({ trip: t }: { trip: Trip }) {
                     <RoleControls t={t} member={m} />
                 </div>
             ))}
-            {t.invites.map((i) => (
+            {t.invites.filter((i) => !i.travelerId).map((i) => (
                 <div key={i.id} className="card row between">
                     <div>
                         <b>{i.email}</b>

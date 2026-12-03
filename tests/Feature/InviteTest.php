@@ -1,8 +1,12 @@
 <?php
 
+use App\Models\Expense;
+use App\Models\ExpenseShare;
+use App\Models\Traveler;
 use App\Models\TripInvite;
 use App\Models\User;
 use App\Notifications\TripInvitation;
+use App\Support\SampleTrip;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -56,4 +60,54 @@ it('rejects expired invites', function () {
 
     $this->get("/invites/{$invite->token}")->assertInertia(fn (Assert $p) => $p->where('invite', null));
     $this->actingAs(User::factory()->create())->post("/invites/{$invite->token}/accept")->assertStatus(410);
+});
+
+it('links the invited traveler to the new account instead of adding them twice', function () {
+    Notification::fake();
+    $r = tripWithRoles();
+    $trip = $r['trip'];
+    $placeholder = $trip->travelers()->whereNull('linked_user_id')->get()->first(fn ($t) => ! $t->isMinor());
+    $trip->tripTravelers()->where('traveler_id', $placeholder->id)->update(['arrival_flight' => 'AI 731']);
+    $count = $trip->travelers()->count();
+
+    $this->actingAs($r['admin'])->post("/trips/{$trip->id}/travelers/{$placeholder->id}/invite", ['email' => 'pat@example.com']);
+    $invite = TripInvite::where('traveler_id', $placeholder->id)->first();
+
+    $pat = User::factory()->create(['email' => 'pat@example.com']);
+    $this->actingAs($pat)->post("/invites/{$invite->token}/accept")->assertRedirect("/trips/{$trip->id}");
+
+    $self = $pat->fresh()->selfTraveler;
+    expect($trip->travelers()->count())->toBe($count)
+        ->and($trip->travelers()->whereKey($self->id)->exists())->toBeTrue()
+        ->and($trip->tripTravelers()->where('traveler_id', $self->id)->value('arrival_flight'))->toBe('AI 731')
+        ->and($self->date_of_birth?->toDateString())->toBe($placeholder->date_of_birth->toDateString())
+        ->and(Traveler::find($placeholder->id))->toBeNull()
+        ->and($trip->members()->where('user_id', $pat->id)->value('role'))->toBe('adult_traveler');
+
+    // Now that they have an account, the admin sees no Send invite for them.
+    $this->actingAs($r['admin'])->get("/trips/{$trip->id}")->assertInertia(fn (Assert $p) => $p->where('trip.travelers', fn ($ts) => collect($ts)->firstWhere('id', $self->id)['hasLogin'] === true));
+});
+
+it('moves the trip’s records onto an existing account’s own profile', function () {
+    Notification::fake();
+    $r = tripWithRoles();
+    $trip = $r['trip'];
+    $placeholder = $trip->travelers()->whereNull('linked_user_id')->get()->first(fn ($t) => ! $t->isMinor());
+    $paid = Expense::where('trip_id', $trip->id)->where('paid_by_traveler_id', $placeholder->id)->count();
+    $shares = ExpenseShare::whereIn('expense_id', Expense::where('trip_id', $trip->id)->pluck('id'))->where('traveler_id', $placeholder->id)->count();
+
+    // Pat already uses Merrymile on another trip.
+    $pat = User::factory()->create(['email' => 'pat@example.com']);
+    $other = SampleTrip::createFor($pat);
+    $this->actingAs($r['admin'])->post("/trips/{$trip->id}/travelers/{$placeholder->id}/invite", ['email' => 'pat@example.com']);
+    $invite = TripInvite::where('traveler_id', $placeholder->id)->first();
+    $this->actingAs($pat)->post("/invites/{$invite->token}/accept")->assertRedirect();
+
+    $self = $pat->fresh()->selfTraveler;
+    expect($trip->travelers()->whereKey($self->id)->exists())->toBeTrue()
+        ->and($trip->travelers()->whereKey($placeholder->id)->exists())->toBeFalse()
+        ->and($other->travelers()->whereKey($self->id)->exists())->toBeTrue()
+        ->and(Expense::where('trip_id', $trip->id)->where('paid_by_traveler_id', $self->id)->count())->toBe($paid)
+        ->and(ExpenseShare::whereIn('expense_id', Expense::where('trip_id', $trip->id)->pluck('id'))->where('traveler_id', $self->id)->count())->toBe($shares);
+    $this->actingAs($pat)->get("/trips/{$trip->id}")->assertOk();
 });

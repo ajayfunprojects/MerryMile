@@ -111,3 +111,17 @@ it('sends Viewers no personal data, so trip pages show them names without profil
     $this->actingAs($r['viewer'])->get("/trips/{$r['trip']->id}")
         ->assertInertia(fn ($page) => $page->where('trip.can.personal', false));
 });
+
+it('shows a traveler’s saved invite email to Trip Admins only', function () {
+    $r = tripWithRoles();
+    $placeholder = $r['trip']->travelers()->whereNull('linked_user_id')->get()->first(fn ($t) => ! $t->isMinor());
+    $placeholder->update(['email' => 'pat@example.com']);
+    $find = fn ($travelers) => collect($travelers)->firstWhere('id', $placeholder->id);
+
+    $this->actingAs($r['admin'])->get("/trips/{$r['trip']->id}")
+        ->assertInertia(fn (Assert $p) => $p->where('trip.travelers', fn ($ts) => ($find($ts)['email'] ?? null) === 'pat@example.com'));
+    foreach (['planner', 'adult', 'viewer'] as $who) {
+        $this->actingAs($r[$who])->get("/trips/{$r['trip']->id}")
+            ->assertInertia(fn (Assert $p) => $p->where('trip.travelers', fn ($ts) => ! array_key_exists('email', $find($ts))));
+    }
+});

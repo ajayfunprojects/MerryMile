@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\AuditLog;
+use Illuminate\Support\Facades\Notification;
 use Inertia\Testing\AssertableInertia as Assert;
 
 // One test per rule, run against every role (dev plan section 4a).
@@ -208,4 +209,30 @@ it('lets only Trip Admins change a trip’s dates and places, and not once it is
 
     $trip->update(['status' => 'archived', 'archived_at' => now()]);
     $this->actingAs($r['admin'])->patch("/trips/{$trip->id}/dates", $body)->assertForbidden();
+});
+
+it('only lets a Trip Admin send an invite to a traveler without a login', function () {
+    Notification::fake();
+    $r = tripWithRoles();
+    $placeholder = $r['trip']->travelers()->whereNull('linked_user_id')->get()->first(fn ($t) => ! $t->isMinor());
+    $url = "/trips/{$r['trip']->id}/travelers/{$placeholder->id}/invite";
+
+    foreach (['planner', 'adult', 'viewer', 'outsider'] as $who) {
+        $this->actingAs($r[$who])->post($url, ['email' => 'pat@example.com'])->assertForbidden();
+    }
+    $this->actingAs($r['admin'])->post($url, ['email' => 'Pat@Example.com'])->assertRedirect()->assertSessionHasNoErrors();
+    expect($placeholder->fresh()->email)->toBe('pat@example.com')
+        ->and($r['trip']->invites()->where('traveler_id', $placeholder->id)->count())->toBe(1);
+
+    // Sending again replaces the open invite instead of piling them up.
+    $this->actingAs($r['admin'])->post($url, ['email' => 'pat2@example.com'])->assertRedirect();
+    expect($r['trip']->invites()->where('traveler_id', $placeholder->id)->pluck('email')->all())->toBe(['pat2@example.com']);
+
+    // Travelers who already have an account, and minors, can't be invited this way.
+    $adultSelf = $r['adult']->selfTraveler;
+    $this->actingAs($r['admin'])->post("/trips/{$r['trip']->id}/travelers/{$adultSelf->id}/invite", ['email' => 'x@example.com'])->assertSessionHasErrors('email');
+    $minor = $r['trip']->travelers()->get()->first(fn ($t) => $t->isMinor());
+    if ($minor) {
+        $this->actingAs($r['admin'])->post("/trips/{$r['trip']->id}/travelers/{$minor->id}/invite", ['email' => 'kid@example.com'])->assertSessionHasErrors('email');
+    }
 });

@@ -27,13 +27,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 // ---------- Server actions ----------
 type Method = 'post' | 'patch' | 'put' | 'delete';
 /** Sends a change to the server and keeps the page (scroll, open tab) as it is. */
-export function act(method: Method, url: string, data: Record<string, unknown> = {}, opts: { onSuccess?: () => void; onFinish?: () => void } = {}) {
+export function act(method: Method, url: string, data: Record<string, unknown> = {}, opts: { onSuccess?: () => void; onFinish?: () => void; onError?: (errors: Record<string, string>) => void } = {}) {
     router.visit(url, {
         method,
         data: data as never,
         preserveScroll: true,
         preserveState: true,
         onSuccess: () => opts.onSuccess?.(),
+        onError: (errors) => opts.onError?.(errors as Record<string, string>),
         onFinish: () => opts.onFinish?.(),
     });
 }

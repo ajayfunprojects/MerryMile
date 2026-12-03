@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Notifications\TripInvitation;
 use App\Support\Expenses;
 use App\Support\Roster;
+use App\Support\TravelerLink;
 use App\Support\TripAccess;
 use App\Support\TripBuilder;
 use Illuminate\Http\RedirectResponse;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -121,6 +123,43 @@ class MemberController extends Controller
         return back()->with('toast', 'Invite sent. You can also copy the link from the Travelers tab.');
     }
 
+    /** Invite a traveler who is already on the trip but has no login yet. Accepting links their profile. */
+    public function inviteTraveler(Request $request, Trip $trip, Traveler $traveler): RedirectResponse
+    {
+        TripAccess::for($trip, $request->user())->abortUnless('admin');
+        abort_unless($trip->tripTravelers()->where('traveler_id', $traveler->id)->exists(), 404);
+        $data = $request->validate(['email' => 'required|email|max:255'], [
+            'email.required' => 'Enter their email address.',
+            'email.email' => 'Enter a valid email address.',
+        ]);
+        if ($traveler->linked_user_id) {
+            throw ValidationException::withMessages(['email' => $traveler->firstName().' already has an account.']);
+        }
+        if ($traveler->isMinor()) {
+            throw ValidationException::withMessages(['email' => 'Minors travel without their own login. Their linked adult manages them.']);
+        }
+        $email = Str::lower($data['email']);
+        $invite = DB::transaction(function () use ($trip, $traveler, $email, $request) {
+            $traveler->update(['email' => $email]);
+            // One open invite per traveler: sending again replaces the old link.
+            $trip->invites()->where('traveler_id', $traveler->id)->whereNull('accepted_at')->delete();
+
+            return $trip->invites()->create([
+                'traveler_id' => $traveler->id,
+                'invited_by' => $request->user()->id,
+                'email' => $email,
+                'role' => 'adult_traveler',
+                'addons' => [],
+                'token' => Str::random(40),
+                'expires_at' => now()->addDays(config('merrymile.invite_days')),
+            ]);
+        });
+        Notification::route('mail', $invite->email)->notify(new TripInvitation($invite, $request->user()->name));
+        AuditLog::record('invite.sent', $request->user(), $invite, $trip->id, ['email' => $invite->email, 'role' => $invite->role, 'traveler_id' => $traveler->id]);
+
+        return back()->with('toast', 'Invite sent to '.$traveler->firstName().'.');
+    }
+
     public function revokeInvite(Request $request, Trip $trip, TripInvite $invite): RedirectResponse
     {
         TripAccess::for($trip, $request->user())->abortUnless('admin');
@@ -163,7 +202,11 @@ class MemberController extends Controller
 
         DB::transaction(function () use ($invite, $trip, $user) {
             $trip->members()->create(['user_id' => $user->id, 'role' => $invite->role, 'addons' => $invite->addons ?? []]);
-            if ($invite->role !== 'viewer') {
+            $invited = $invite->traveler_id ? Traveler::find($invite->traveler_id) : null;
+            if ($invited && ! $invited->linked_user_id && $trip->tripTravelers()->where('traveler_id', $invited->id)->exists()) {
+                // The invite was for a traveler already on the trip: that traveler becomes this person.
+                TravelerLink::claim($trip, $invited, $user);
+            } elseif ($invite->role !== 'viewer') {
                 $self = $user->selfTraveler;
                 $trip->tripTravelers()->firstOrCreate(['traveler_id' => $self->id]);
             }

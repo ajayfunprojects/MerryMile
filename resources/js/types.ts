@@ -32,6 +32,8 @@ export interface TripTraveler {
     isMinor: boolean;
     hasLogin: boolean;
     member: { id: number; role: Role; addons: Addon[] } | null;
+    // Trip Admins only, for travelers without a login
+    email?: string | null;
     // Only present for roles that may see personal data
     age?: number | null;
     gender?: string | null;
@@ -149,7 +151,7 @@ export interface Trip {
     decisions: { id: number; q: string; win: string }[];
     pending: { id: number; kind: string; text: string; sender: string | null }[];
     docs: { id: number; kind: string; text: string }[];
-    invites: { id: number; email: string; role: Role; addons: Addon[]; link: string }[];
+    invites: { id: number; travelerId: number | null; email: string; role: Role; addons: Addon[]; link: string }[];
     me: { userId: number; travelerId: number | null; key: string; role: Role };
     can: { edit: boolean; admin: boolean; adminRole: boolean; money: boolean; chat: boolean; personal: boolean; expenses: boolean; addExpense: boolean };
     money: Money | null; // shared expenses; null for Viewers

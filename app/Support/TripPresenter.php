@@ -59,6 +59,10 @@ class TripPresenter
                 'member' => $member ? ['id' => $member->id, 'role' => $member->role, 'addons' => $member->addons ?? []] : null,
                 'hasLogin' => (bool) $t->linked_user_id,
             ];
+            // Only Trip Admins send invites, so only they see the email saved for a traveler without a login.
+            if ($access->isAdminRole() && ! $t->linked_user_id) {
+                $base['email'] = $t->email;
+            }
             if (! $personal) {
                 return $base;
             }
@@ -174,6 +178,7 @@ class TripPresenter
             'docs' => $tickets->where('status', 'added')->map(fn ($tk) => ['id' => $tk->id, 'kind' => $tk->kind, 'text' => $tk->summary])->values()->all(),
             'invites' => $access->isAdminRole() ? $trip->invites->whereNull('accepted_at')->where('expires_at', '>', now())->map(fn ($i) => [
                 'id' => $i->id,
+                'travelerId' => $i->traveler_id,
                 'email' => $i->email,
                 'role' => $i->role,
                 'addons' => $i->addons ?? [],
