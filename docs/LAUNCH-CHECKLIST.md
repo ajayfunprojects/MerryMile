@@ -26,6 +26,9 @@ Last updated: 2026-12-03
 - [ ] **AeroDataBox key** for real flight status (optional; samples otherwise). `docs/SERVICES.md` item 4.
 - [ ] Optional: Google and Microsoft sign-in keys. `docs/SERVICES.md` items 7 and 8.
 - [ ] Set a monthly spending limit on the Anthropic account.
+- [ ] Optional, to earn from activity bookings: **sign up for Viator's partner program** (about 8%). Then I build the
+  "Book" button on activities. `docs/SERVICES.md` item 11c.
+- [ ] Optional, later: **sign up for Klook's affiliate program** if many trips are in Asia. `docs/SERVICES.md` item 11c.
 
 ## 2. Built, waiting for "deploy"
 
@@ -45,6 +48,8 @@ Last updated: 2026-12-03
 ## 4. Recommended features, not yet requested
 
 - [ ] **Contact email in the site footer** (once the address exists).
+- [ ] **"Book" button on activities** (Viator first), after the Viator sign-up. Recommendations stay commission-blind
+  (CLAUDE.md rule); the link is looked up only after an activity is chosen.
 
 ## 5. Later (Phase 2 and beyond, from `docs/SERVICES.md`)
 

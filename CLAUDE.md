@@ -25,6 +25,13 @@ Product spec: the "Travel Planner: Initial Dev Plan" doc. UI reference: the "Mer
   `ai_runs` with tokens and cost. Prompts get places, dates, interests, ages and need labels only:
   never names, emails, passport numbers or medical notes. Without `ANTHROPIC_API_KEY`, features fall
   back to labelled samples. Price lookups will go through `app/Services/Pricing` the same way.
+- Recommendations are never for sale. What the AI suggests (trip plans, day ideas, hidden gems, "Suggest one") and
+  the order they appear in depend only on the group (interests, ages, needs, places, dates) and on what travelers
+  say. Prompts never mention booking partners, affiliate programs or commissions, and commission data is never
+  stored where recommendation code can read it. Booking links (Stay22, and later activity partners) are attached
+  after an activity is chosen, only if a partner sells it; an activity with no partner shows the same way without a
+  button. "What travelers say" uses independent sources, not only a partner's own reviews. Guarded by
+  `tests/Feature/RecommendationIntegrityTest.php`.
 - Flight status goes through `app/Services/Flights` (the `FlightStatusProvider` interface: AeroDataBox,
   AirLabs, samples without a key). Send only the flight number and date; cache in `flight_lookups` and
   respect the daily cap. Tests fake HTTP with `Http::fake` (`FlightStatusTest.php`).

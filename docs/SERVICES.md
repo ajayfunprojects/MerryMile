@@ -23,6 +23,7 @@ Last updated: 2026-12-05.
 | 9 | Your own domain | (Laravel Cloud domain settings), then `APP_URL` | Optional, needed for 6 and 10 | About $10–20 a year | Site stays on `….laravel.cloud` |
 | 10 | Forward-your-tickets inbox | `INBOUND_EMAIL_DOMAIN` + an inbound mail service | Later (not built yet) | — | Address shown, mail not received |
 | 11 | Hotel booking links: Stay22 (earns commission) | `STAY22_AID` | **To do**: sign up when ready; built and working without it | Free | Links open a plain Booking.com search that earns nothing |
+| 11c | Activity booking links: Viator (8%), later Klook (Asia) | Partner ID from each program (names set when built) | **To do**: owner signs up; not built yet | Free | No "Book" button on activities |
 | 11b | Live hotel and flight prices in the app | Not decided (goes through `app/Services/Pricing`) | Later (Phase 2) | — | No prices shown before leaving for the partner site |
 | 12 | Visa rules data | Passport Index dataset (likely no key) | Later (not built yet) | Free dataset | Sample rules for US passports |
 | 13 | Real map tiles | e.g. MapTiler key | Later (not built yet) | Free tier | Stylized route drawing |
@@ -74,6 +75,18 @@ the site most likely to convert. Fits US, EU and South American trips.
 - What leaves Merrymile: place (city, map point), dates, number of adults and children, children's ages. Nothing else.
 - Clicks are counted in `booking_clicks` (trip, stay, site, where in the app; no user).
 - The commission note ("Merrymile may earn a commission…") is required in the US and EU; keep it.
+
+### 11c. Activity booking links (not built yet)
+Earn a commission when someone books a tour or ticket from an activity, like Stay22 does for hotels.
+1. **Viator** (owned by Tripadvisor): join the partner program at
+   [partnerresources.viator.com](https://partnerresources.viator.com/travel-commerce/affiliate/). About 8% of
+   bookings made within 30 days of a click, paid after the activity takes place; theme parks are excluded. The free
+   account includes basic API access (product search, ratings), which is what lets us find the matching product.
+2. **Klook** (optional, strongest in Asia, about 2 to 5%): join its affiliate program once trips to Asia are common.
+3. Send the partner IDs here (never in chat); they go in Laravel Cloud, then the "Book" button gets built.
+- Rule (CLAUDE.md): the AI chooses activities without knowing about partners; the booking link is looked up after.
+  Commission never changes which activities appear or their order.
+- Show the commission note next to activity booking buttons, as for hotels.
 
 ### 7. Google sign-in (optional)
 1. In [Google Cloud Console](https://console.cloud.google.com) → **APIs & Services → Credentials**, create an **OAuth client ID** (Web application).
