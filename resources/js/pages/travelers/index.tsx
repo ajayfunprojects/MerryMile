@@ -26,7 +26,11 @@ export default function TravelersIndex({ roster }: { roster: RosterEntry[] }) {
                                 <div className="who">
                                     <Av k={p.key} name={p.name} style={{ margin: 0 }} />
                                     <div>
-                                        <b>{p.name}</b>
+                                        <b>
+                                            <Link className="who-link" href={'/travelers/' + p.id}>
+                                                {p.name}
+                                            </Link>
+                                        </b>
                                         {p.isSelf && <span className="muted"> (you)</span>}
                                         <div className="xs muted">
                                             {p.age ?? 'Age not set'} · {p.nat || '—'}

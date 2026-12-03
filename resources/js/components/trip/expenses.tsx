@@ -4,6 +4,7 @@ import { copy, fd, todayIso } from '../../lib/util';
 import type { Money, PayOption, SharedProps, Trip } from '../../types';
 import { act, Field, MoreMenu, useToast } from '../ui';
 import { ExpenseImport } from './expense-import';
+import { Who } from './person';
 import { Go } from './shared';
 
 type Expense = Money['expenses'][number];
@@ -178,7 +179,7 @@ function ExpenseForm({ t, m, edit, onClose }: { t: Trip; m: Money; edit?: Expens
     );
 }
 
-function ExpenseRow({ e, onEdit }: { e: Expense; onEdit: () => void }) {
+function ExpenseRow({ t, e, onEdit }: { t: Trip; e: Expense; onEdit: () => void }) {
     const [, cat, tag] = CATS.find(([k]) => k === e.category) ?? CATS[CATS.length - 1];
     const who = e.shares.length;
     return (
@@ -189,8 +190,8 @@ function ExpenseRow({ e, onEdit }: { e: Expense; onEdit: () => void }) {
             <div className="grow" style={{ minWidth: 0 }}>
                 <b>{e.title}</b>
                 <div className="xs muted">
-                    {cat} · {e.paidByName} paid · {fd(e.date, { month: 'short', day: 'numeric' })} · {e.split === 'exact' ? 'exact amounts for ' : 'split '}
-                    {who === 1 ? e.shares[0].name : e.split === 'exact' ? who + ' people' : who + ' ways'}
+                    {cat} · <Who t={t} id={e.paidBy}>{e.paidByName}</Who> paid · {fd(e.date, { month: 'short', day: 'numeric' })} · {e.split === 'exact' ? 'exact amounts for ' : 'split '}
+                    {who === 1 ? <Who t={t} id={e.shares[0].id}>{e.shares[0].name}</Who> : e.split === 'exact' ? who + ' people' : who + ' ways'}
                 </div>
                 {e.note && <div className="xs exnote">{e.note}</div>}
             </div>
@@ -310,7 +311,9 @@ function SettleUp({ t, m }: { t: Trip; m: Money }) {
                     {rows.map((b) => (
                         <div key={b.key} className="balrow">
                             <div className="grow" style={{ minWidth: 0 }}>
-                                <b>{b.title}</b>
+                                <b>
+                                    <Who t={t} id={b.key}>{b.title}</Who>
+                                </b>
                                 {b.mine && <span className="muted"> (you)</span>}
                                 <div className="xs muted">{b.sub}</div>
                             </div>
@@ -341,7 +344,7 @@ function SettleUp({ t, m }: { t: Trip; m: Money }) {
                         <div key={x.key} className="payblock">
                             <div className="row between payrow">
                                 <span className="sm">
-                                    <b>{youPay(x) ? 'You' : x.fromName}</b> {youPay(x) || x.family ? 'pay' : 'pays'} <b>{youGet(x) ? 'you' : x.toName}</b>
+                                    <b>{youPay(x) ? 'You' : family ? x.fromName : <Who t={t} id={x.from}>{x.fromName}</Who>}</b> {youPay(x) || x.family ? 'pay' : 'pays'} <b>{youGet(x) ? 'you' : family ? x.toName : <Who t={t} id={x.to}>{x.toName}</Who>}</b>
                                     {x.via && (
                                         <span className="xs muted" style={{ display: 'block' }}>
                                             {x.via}
@@ -367,7 +370,7 @@ function SettleUp({ t, m }: { t: Trip; m: Money }) {
                                 {m.payments.map((p) => (
                                     <div key={p.id} className="row between sm">
                                         <span>
-                                            {fd(p.at.slice(0, 10), { month: 'short', day: 'numeric' })}: {p.fromName} paid {p.toName} {usd(p.amount)}
+                                            {fd(p.at.slice(0, 10), { month: 'short', day: 'numeric' })}: <Who t={t} id={p.from}>{p.fromName}</Who> paid <Who t={t} id={p.to}>{p.toName}</Who> {usd(p.amount)}
                                         </span>
                                         {m.canSettle && (
                                             <button className="btn ghost sm" onClick={() => confirm('Undo this payment?') && act('delete', `/settlements/${p.id}`)}>
@@ -387,7 +390,9 @@ function SettleUp({ t, m }: { t: Trip; m: Money }) {
                     <p className="xs muted">A child’s share of each expense is added to an adult on the trip.</p>
                     {m.billing.map((b) => (
                         <div key={b.id} className="row between sm">
-                            <span>{b.name}</span>
+                            <span>
+                                <Who t={t} id={b.id}>{b.name}</Who>
+                            </span>
                             {m.canSettle && t.can.addExpense ? (
                                 <select
                                     style={{ width: 170 }}
@@ -402,7 +407,9 @@ function SettleUp({ t, m }: { t: Trip; m: Money }) {
                                     ))}
                                 </select>
                             ) : (
-                                <span className="muted">billed to {m.adults.find((a) => a.id === b.adult)?.name ?? '—'}</span>
+                                <span className="muted">
+                                    billed to <Who t={t} id={b.adult}>{m.adults.find((a) => a.id === b.adult)?.name ?? '—'}</Who>
+                                </span>
                             )}
                         </div>
                     ))}
@@ -486,7 +493,7 @@ export function ExpensesTab({ trip: t, view = 'expenses', go }: { trip: Trip; vi
                 )}
                 <div className="card stack" style={{ gap: 0 }}>
                     {list.length ? (
-                        list.map((e) => <ExpenseRow key={e.id} e={e} onEdit={() => (setForm(e.id), window.scrollTo({ top: 0, behavior: 'smooth' }))} />)
+                        list.map((e) => <ExpenseRow key={e.id} t={t} e={e} onEdit={() => (setForm(e.id), window.scrollTo({ top: 0, behavior: 'smooth' }))} />)
                     ) : (
                         <p className="muted sm">{m.expenses.length ? 'Nothing here yet.' : 'No shared expenses yet. When someone pays for the group, add it here and Merrymile works out who owes whom.'}</p>
                     )}

@@ -4,6 +4,7 @@ import { ADDON_LABEL, copy, ROLE_LABEL } from '../../lib/util';
 import type { Addon, RosterEntry, Trip } from '../../types';
 import { act, Av, Chip, MoreMenu, ToggleChip, useToast } from '../ui';
 import { InviteModal } from './header';
+import { Who } from './person';
 import { VisaNote, VisaRow } from './visas';
 
 const ROLES = ['trip_admin', 'planner', 'adult_traveler', 'viewer'];
@@ -104,7 +105,7 @@ function Families({ t }: { t: Trip }) {
                     <div className="wrap">
                         {f.adults.map((a) => (
                             <span key={a.id} className="chip on">
-                                {a.name}
+                                <Who t={t} id={a.id}>{a.name}</Who>
                                 {a.id === f.lead && <span className="xs"> · lead</span>}
                                 {edit && (
                                     <button type="button" className="chipx" aria-label={`Take ${a.name} out of ${f.name}`} onClick={() => assign(a.id, null)}>
@@ -193,7 +194,9 @@ export function TravelersTab({ trip: t }: { trip: Trip }) {
                         <div className="who">
                             <Av k={p.key} name={p.name} style={{ margin: 0 }} />
                             <div>
-                                <b>{p.name}</b>
+                                <b>
+                                    <Who t={t} id={p.id}>{p.name}</Who>
+                                </b>
                                 {p.isSelf && <span className="muted"> (you)</span>}
                                 {!v && (
                                     <div className="xs muted">

@@ -3,6 +3,7 @@ import { copy, D, fd, fmtT, mins, money } from '../../lib/util';
 import type { Trip, TripTraveler } from '../../types';
 import { act, Av, Chip, Field, useToast } from '../ui';
 import { FlightField, FlightValue } from './flight-input';
+import { Who } from './person';
 import { flightKey, FlightLine, FlightStatusBar, liveTime, useFlightStatus } from './flight-status';
 
 const TIME_TICKS: [number, string][] = [
@@ -133,7 +134,9 @@ export function TravelTab({ trip: t }: { trip: Trip }) {
                     <div className="row" style={{ flexWrap: 'nowrap' }}>
                         <Av k={p.key} name={p.name} style={{ margin: 0 }} />
                         <div>
-                            <b className="sm">{p.first}</b>
+                            <b className="sm">
+                                <Who t={t} id={p.id}>{p.first}</Who>
+                            </b>
                             {p.deadlineOverride && <div className="xs muted">Own deadline {fmtT(dl)}</div>}
                         </div>
                     </div>
@@ -226,7 +229,10 @@ export function TravelTab({ trip: t }: { trip: Trip }) {
                             {deps.map((p) => (
                                 <div key={p.id} className="deprow">
                                     <span className="sm">
-                                        <b>{p.first}</b> · {p.flights!.dep!.no}
+                                        <b>
+                                            <Who t={t} id={p.id}>{p.first}</Who>
+                                        </b>{' '}
+                                        · {p.flights!.dep!.no}
                                         {p.flights!.dep!.time ? ' · ' + fmtT(p.flights!.dep!.time) : ''}
                                     </span>
                                     <FlightLine e={live(p, 'departure')} sample={!!fs.data?.sample} typed={p.flights!.dep!.time} />

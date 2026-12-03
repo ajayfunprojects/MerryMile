@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { hotelOpts } from '../../lib/data';
 import { addDays, D, fd, money, nightsBetween } from '../../lib/util';
 import type { Stay, Trip } from '../../types';
 import { act, Avs, Chip, Field, Modal, MoreMenu } from '../ui';
+import { Who } from './person';
 
 function CompareModal({ t, city, stay, onClose }: { t: Trip; city: string; stay: Stay | null; onClose: () => void }) {
     const opts = hotelOpts(city);
@@ -177,7 +178,14 @@ function StayCard({ t, s, onCompare, startOpen = false }: { t: Trip; s: Stay; on
                                             {here.length ? (
                                                 <>
                                                     <Avs people={here.map((p) => ({ key: p.key, name: p.name }))} />
-                                                    <span className="xs muted">{here.map((p) => p.first).join(' and ')}</span>
+                                                    <span className="xs muted">
+                                                        {here.map((p, i) => (
+                                                            <Fragment key={p.id}>
+                                                                {i > 0 && ' and '}
+                                                                <Who t={t} id={p.id}>{p.first}</Who>
+                                                            </Fragment>
+                                                        ))}
+                                                    </span>
                                                 </>
                                             ) : (
                                                 <span className="xs muted">Empty</span>
@@ -207,8 +215,12 @@ function StayCard({ t, s, onCompare, startOpen = false }: { t: Trip; s: Stay; on
                                     No room yet:{' '}
                                     {t.travelers
                                         .filter((p) => s.assign[String(p.id)] === undefined)
-                                        .map((p) => p.first)
-                                        .join(', ')}
+                                        .map((p, i) => (
+                                            <Fragment key={p.id}>
+                                                {i > 0 && ', '}
+                                                <Who t={t} id={p.id}>{p.first}</Who>
+                                            </Fragment>
+                                        ))}
                                 </p>
                             )}
                         </div>

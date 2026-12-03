@@ -2,6 +2,7 @@ import { addDays, fd, fmtT, plural, todayIso } from '../../lib/util';
 import type { Day, Money, Trip } from '../../types';
 import { act, Chip } from '../ui';
 import { PayWith, usd } from './expenses';
+import { Who } from './person';
 import { Go, live, tripStage } from './shared';
 
 /**
@@ -61,6 +62,9 @@ function Summary({ t, go }: { t: Trip; go: Go }) {
         </nav>
     );
 }
+
+/** In family settle-up a payment's side can be a whole family, which has no profile to open. */
+const fam = (x: object, side: 'from' | 'to') => String((x as Record<string, unknown>)[side + 'Unit'] ?? '').startsWith('f');
 
 type Todo = { done: boolean; title: string; sub?: string; action?: string; run?: () => void };
 
@@ -199,7 +203,7 @@ function WrapUp({ t, m, go }: { t: Trip; m: Money; go: Go }) {
                     iPay.map((x) => (
                         <div key={x.from + '-' + x.to} className="stack" style={{ gap: 12 }}>
                             <h2 id="settle-h" className="bigline">
-                                {byFamily && myFam ? `${myFam.name} owe` : 'You owe'} {x.toName} <span className="neg">{usd(x.amount)}</span>
+                                {byFamily && myFam ? `${myFam.name} owe` : 'You owe'} {fam(x, 'to') ? x.toName : <Who t={t} id={x.to}>{x.toName}</Who>} <span className="neg">{usd(x.amount)}</span>
                             </h2>
                             {x.pay.length > 0 ? <PayWith options={x.pay} to={x.toName} /> : <p className="sm muted">{x.toName} hasn’t added payment details. Pay them your usual way.</p>}
                             {x.canMark && t.can.addExpense && (
@@ -214,7 +218,14 @@ function WrapUp({ t, m, go }: { t: Trip; m: Money; go: Go }) {
                         <h2 id="settle-h" className="bigline">
                             You get back <span className="pos">{usd(iGet.reduce((n, x) => n + x.amount, 0))}</span>
                         </h2>
-                        <p className="sm muted">From {iGet.map((x) => x.fromName).join(', ')}. They see your payment details on their own Settle up.</p>
+                        <p className="sm muted">From{' '}
+                            {iGet.map((x, i) => (
+                                <span key={x.from}>
+                                    {i > 0 && ', '}
+                                    {fam(x, 'from') ? x.fromName : <Who t={t} id={x.from}>{x.fromName}</Who>}
+                                </span>
+                            ))}
+                            . They see your payment details on their own Settle up.</p>
                         {m.myPayDetails === false && (
                             <a className="btn ghost sm" style={{ alignSelf: 'flex-start' }} href={`/travelers/${m.me}`}>
                                 Add how people can pay you back
@@ -244,7 +255,7 @@ function WrapUp({ t, m, go }: { t: Trip; m: Money; go: Go }) {
                     {pays.slice(0, 5).map((x) => (
                         <div key={'o' + x.from + x.to} className="todo">
                             <div className="grow sm">
-                                {x.from === m.me ? 'You pay' : `${x.fromName} ${'fromUnit' in x && String(x.fromUnit).startsWith('f') ? 'pay' : 'pays'}`} {x.to === m.me ? 'you' : x.toName}
+                                {x.from === m.me ? 'You pay' : fam(x, 'from') ? `${x.fromName} pay` : <><Who t={t} id={x.from}>{x.fromName}</Who> pays</>} {x.to === m.me ? 'you' : fam(x, 'to') ? x.toName : <Who t={t} id={x.to}>{x.toName}</Who>}
                             </div>
                             <b>{usd(x.amount)}</b>
                             <Chip cls="warn">Open</Chip>
@@ -326,7 +337,9 @@ function ChatPeek({ t, go }: { t: Trip; go: Go }) {
             {recent.length ? (
                 recent.map((c) => (
                     <div key={c.id} className="sm chatpeek">
-                        <b>{c.who?.name.split(' ')[0]}</b> <span className="muted">{c.text}</span>
+                        <b>
+                            <Who t={t} id={c.who?.key}>{c.who?.name.split(' ')[0]}</Who>
+                        </b> <span className="muted">{c.text}</span>
                     </div>
                 ))
             ) : (

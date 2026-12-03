@@ -3,6 +3,7 @@ import { D, fd } from '../../lib/util';
 import type { Day, Item, Trip } from '../../types';
 import { RouteMap } from '../route-map';
 import { act, Chip, MoreMenu } from '../ui';
+import { Who } from './person';
 import { covered, groupInterests, live, scrollToDay } from './shared';
 
 type Filter = 'all' | 'booked' | 'suggested' | 'warn';
@@ -299,7 +300,9 @@ export function ItineraryTab({ trip: t }: { trip: Trip }) {
                         </h3>
                         {t.travelers.map((p) => (
                             <div key={p.id} className="sm">
-                                <b>{p.first}</b>{' '}
+                                <b>
+                                    <Who t={t} id={p.id}>{p.first}</Who>
+                                </b>{' '}
                                 {(p.interests || []).slice(0, 2).map((i) => (
                                     <Chip key={i} cls={covered(t, i) ? 'ok' : 'bad'} style={{ minHeight: 26, padding: '2px 10px' }}>
                                         {i} {covered(t, i) ? '✓' : 'needs a slot'}

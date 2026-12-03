@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { fd, timeAgo } from '../../lib/util';
 import type { Attachment, Trip } from '../../types';
 import { act, Av, Avs, Chip, Field } from '../ui';
+import { Who } from './person';
 import { scrollToDay } from './shared';
 
 const RX = ['👍', '❤️', '😂'];
@@ -160,7 +161,7 @@ export function ChatTab({ trip: t, goTab }: { trip: Trip; goTab: (k: string) => 
                                         <div className="col">
                                             {f1 && !m.mine && (
                                                 <div className="xs muted">
-                                                    {m.who!.name.replace(/\s*\(.*\)/, '')}
+                                                    <Who t={t} id={m.who!.key}>{m.who!.name.replace(/\s*\(.*\)/, '')}</Who>
                                                     {m.at ? ' · ' + timeAgo(m.at) : ''}
                                                 </div>
                                             )}

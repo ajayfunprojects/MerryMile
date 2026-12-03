@@ -95,3 +95,19 @@ it('keeps forwarded tickets visible only to the sender and Trip Admins', functio
     $this->actingAs($r['admin'])->get("/trips/{$r['trip']->id}")->assertInertia(fn (Assert $p) => $p->has('trip.pending', 1));
     $this->actingAs($r['planner'])->get("/trips/{$r['trip']->id}")->assertInertia(fn (Assert $p) => $p->has('trip.pending', 0));
 });
+
+it('opens a fellow traveler’s profile (where clickable names lead) for everyone on the trip except Viewers', function () {
+    $r = tripWithRoles();
+    $sam = $r['adult']->selfTraveler;
+    foreach (['admin', 'planner'] as $role) {
+        $this->actingAs($r[$role])->get("/travelers/{$sam->id}")->assertOk();
+    }
+    $this->actingAs($r['viewer'])->get("/travelers/{$sam->id}")->assertForbidden();
+    $this->actingAs($r['outsider'])->get("/travelers/{$sam->id}")->assertForbidden();
+});
+
+it('sends Viewers no personal data, so trip pages show them names without profile links', function () {
+    $r = tripWithRoles();
+    $this->actingAs($r['viewer'])->get("/trips/{$r['trip']->id}")
+        ->assertInertia(fn ($page) => $page->where('trip.can.personal', false));
+});
