@@ -28,7 +28,7 @@ Last updated: 2026-12-03
 
 ## 2. Built, waiting for "deploy"
 
-- [ ] "Delete my account" on the Account page (and the matching Privacy Policy and Terms wording).
+- Nothing waiting. (Delete my account went live on 2026-12-03.)
 
 ## 3. Check on the live site after deploys
 
