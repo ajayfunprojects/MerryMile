@@ -70,6 +70,10 @@ class TravelerLink
                 $self->requirements()->create($r->only(['category', 'label', 'severity']));
             }
         }
+        // Health details copied over keep the consent they were saved with.
+        if (! $self->health_consent_at && $from->health_consent_at) {
+            $self->forceFill(['health_consent_at' => $from->health_consent_at, 'health_consent_by' => $from->health_consent_by])->save();
+        }
     }
 
     private static function moveOnTrip(Trip $trip, Traveler $from, Traveler $to): void

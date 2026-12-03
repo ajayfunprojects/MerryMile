@@ -15,6 +15,7 @@ it('encrypts passport numbers and medical notes at rest', function () {
         'medNote' => 'Asthma, carries an inhaler',
         'needs' => ['medical' => ['Carries inhaler'], 'diet' => ['Vegan']],
         'interests' => ['Food', 'Nature'],
+        'health_consent' => true,
     ])->assertRedirect();
 
     $raw = DB::table('travelers')->where('id', $me->id)->first();

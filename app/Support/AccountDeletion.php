@@ -110,6 +110,8 @@ class AccountDeletion
                 'passport_expiry' => null,
                 'interests' => [],
                 'payment_handles' => null,
+                'health_consent_at' => null,
+                'health_consent_by' => null,
             ];
             $t->requirements()->delete();
         }

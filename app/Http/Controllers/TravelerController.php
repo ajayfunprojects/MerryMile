@@ -66,7 +66,7 @@ class TravelerController extends Controller
     {
         $user = $request->user();
         abort_unless(TravelerAccess::canView($user, $traveler), 403);
-        $traveler->load('requirements', 'guardians');
+        $traveler->load('requirements', 'guardians', 'healthConsentBy');
 
         $manage = TravelerAccess::canManage($user, $traveler);
         $medical = TravelerAccess::canViewMedical($user, $traveler);
@@ -102,6 +102,9 @@ class TravelerController extends Controller
                 'guardianIds' => $traveler->guardians->pluck('id')->all(),
                 'guardians' => $traveler->guardians->map(fn ($g) => $g->full_name)->all(),
                 'isSelf' => $traveler->linked_user_id === $user->id,
+                'healthConsent' => $manage && $traveler->health_consent_at
+                    ? ['at' => $traveler->health_consent_at->toIso8601String(), 'by' => $traveler->healthConsentBy?->name ?? 'Someone']
+                    : null,
                 // Only the person and whoever manages their profile see these here.
                 'pay' => $manage ? (object) ($traveler->payment_handles ?? []) : null,
             ],
@@ -154,7 +157,15 @@ class TravelerController extends Controller
             'guardians.*' => 'integer',
             'pay' => 'sometimes|array',
             'pay.*' => 'nullable|string|max:80',
+            'health_consent' => 'sometimes|boolean',
         ]);
+
+        // Health details (allergies, mobility, medical) are kept only with explicit consent, given by the
+        // person or by the adult who manages their profile. Removing every health detail withdraws it.
+        $hasHealth = $this->keepsHealthData($traveler, $data, $medical);
+        if ($hasHealth && ! $traveler->health_consent_at && ! $request->boolean('health_consent')) {
+            throw ValidationException::withMessages(['health_consent' => 'Tick the consent box to save health details, or remove them.']);
+        }
 
         // Payment details for settling up: cleaned, and explained when one does not look right.
         $pay = null;
@@ -174,7 +185,7 @@ class TravelerController extends Controller
             }
         }
 
-        DB::transaction(function () use ($traveler, $data, $medical, $user, $pay) {
+        DB::transaction(function () use ($traveler, $data, $medical, $user, $pay, $hasHealth) {
             $traveler->fill([
                 'full_name' => trim($data['name']),
                 'date_of_birth' => $data['dob'] ?? null,
@@ -213,6 +224,13 @@ class TravelerController extends Controller
             if ($medicalChanged) {
                 AuditLog::record('medical.updated', $user, $traveler);
             }
+            if ($hasHealth && ! $traveler->health_consent_at) {
+                $traveler->forceFill(['health_consent_at' => now(), 'health_consent_by' => $user->id])->save();
+                AuditLog::record('health.consented', $user, $traveler);
+            } elseif (! $hasHealth && $traveler->health_consent_at) {
+                $traveler->forceFill(['health_consent_at' => null, 'health_consent_by' => null])->save();
+                AuditLog::record('health.withdrawn', $user, $traveler);
+            }
 
             if (array_key_exists('guardians', $data) && $traveler->fresh()->isMinor()) {
                 $adults = Roster::query($user)->whereIn('id', $data['guardians'])->get()->reject->isMinor()->pluck('id');
@@ -223,6 +241,25 @@ class TravelerController extends Controller
         });
 
         return back()->with('toast', 'Profile saved.'.(! empty($data['ppn']) ? ' The passport number is encrypted.' : ''));
+    }
+
+    /** Will the profile hold any health details once this save is done? */
+    private function keepsHealthData(Traveler $traveler, array $data, bool $medical): bool
+    {
+        $note = $medical ? ($data['medNote'] ?? null) : $traveler->medical_notes;
+        if (filled($note)) {
+            return true;
+        }
+        foreach (Traveler::HEALTH_CATEGORIES as $cat) {
+            $labels = ($medical || $cat !== 'medical')
+                ? ($data['needs'][$cat] ?? [])
+                : $traveler->requirements()->where('category', $cat)->pluck('label')->all();
+            if ($labels) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Returns the number straight to the page (never stored in the session) and logs the reveal. */

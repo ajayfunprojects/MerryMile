@@ -19,6 +19,7 @@ class Traveler extends Model
         return [
             'date_of_birth' => 'date',
             'passport_expiry' => 'date',
+            'health_consent_at' => 'datetime',
             'interests' => 'array',
             'payment_handles' => 'array',
             'passport_number' => SensitiveEncrypted::class,
@@ -79,6 +80,14 @@ class Traveler extends Model
         }
 
         return $needs;
+    }
+
+    /** Need categories that are health data (GDPR Article 9) and need explicit consent. Diet is not one. */
+    public const HEALTH_CATEGORIES = ['mobility', 'allergy', 'medical'];
+
+    public function healthConsentBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'health_consent_by');
     }
 
     public function firstName(): string

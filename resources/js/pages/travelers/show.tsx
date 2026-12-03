@@ -25,6 +25,7 @@ interface Profile {
     guardianIds: number[];
     guardians: string[];
     isSelf: boolean;
+    healthConsent: { at: string; by: string } | null; // only for the person and whoever manages them
     pay: Record<string, string> | null; // payment details; only for the person and whoever manages them
 }
 
@@ -107,12 +108,16 @@ export default function TravelerProfile({ traveler: p, can, accessLog, adults, o
         needs: { diet: [], mobility: [], allergy: [], medical: [], ...p.needs } as Record<string, string[]>,
         guardians: p.guardianIds,
         pay: { ...(p.pay ?? {}) } as Record<string, string>,
+        health_consent: false,
     });
     const showPay = p.pay !== null && !p.isMinor;
     const [airport, setAirport] = useState<Airport | null>(p.airportInfo);
     const ro = !can.manage;
     const tog = (a: string[], v: string) => (a.includes(v) ? a.filter((x) => x !== v) : [...a, v]);
     const cats = can.medical ? ['diet', 'mobility', 'allergy', 'medical'] : ['diet', 'mobility', 'allergy'];
+    // Health details (not diet) need explicit consent before they are saved; the server checks this too.
+    const hasHealth = ['mobility', 'allergy', 'medical'].some((k) => (f.data.needs[k] || []).length > 0) || f.data.medNote.trim() !== '';
+    const askConsent = can.manage && hasHealth && !p.healthConsent;
     const submit = () => {
         f.transform((d) => ({
             ...d,
@@ -131,7 +136,7 @@ export default function TravelerProfile({ traveler: p, can, accessLog, adults, o
             preserveScroll: true,
             onSuccess: (page) => {
                 const saved = (page.props as unknown as { traveler: Profile }).traveler.pay;
-                f.setData((d) => ({ ...d, ppn: '', pay: { ...(saved ?? {}) } }));
+                f.setData((d) => ({ ...d, ppn: '', pay: { ...(saved ?? {}) }, health_consent: false }));
             },
         });
     };
@@ -267,6 +272,27 @@ export default function TravelerProfile({ traveler: p, can, accessLog, adults, o
                                     <textarea id="pf-med" value={f.data.medNote} placeholder="Anything the group should know in an emergency" onChange={(e) => f.setData('medNote', e.target.value)} />
                                 </Field>
                             ) : null}
+                            {askConsent && (
+                                <div className="stack consent">
+                                    <label className="pick">
+                                        <input type="checkbox" checked={f.data.health_consent} onChange={(e) => f.setData('health_consent', e.target.checked)} />
+                                        <span className="grow sm">
+                                            {p.isSelf
+                                                ? 'I agree that Merrymile may store my health details (allergies, mobility and medical needs, medical notes) to plan my trips, and show them to the people planning those trips with me.'
+                                                : `I have ${p.name.split(' ')[0]}’s permission, or I am their parent or guardian, to store their health details (allergies, mobility and medical needs, medical notes) to plan their trips, and to show them to the people planning those trips.`}{' '}
+                                            Short labels such as “Peanuts” may be used for activity suggestions, never with a name. Removing every health detail withdraws this consent.{' '}
+                                            <Link href="/privacy">Privacy Policy</Link>
+                                        </span>
+                                    </label>
+                                    {f.errors.health_consent && <div className="err">{f.errors.health_consent}</div>}
+                                </div>
+                            )}
+                            {can.manage && hasHealth && p.healthConsent && (
+                                <p className="xs muted">
+                                    Consent to keep health details given by {p.healthConsent.by} on {new Date(p.healthConsent.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}. Remove every
+                                    health detail to withdraw it.
+                                </p>
+                            )}
                             <div className="note">
                                 <Lock />
                                 <span>

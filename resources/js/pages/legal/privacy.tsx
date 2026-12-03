@@ -66,8 +66,9 @@ export default function Privacy() {
                 </ul>
                 <p>
                     If you are in the European Economic Area or the UK, our legal bases are: performing our contract with you (running the service), our legitimate interests (security, improving
-                    Merrymile), and your consent where required. Health information (such as allergy or medical needs) is only processed because you or your organizer choose to add it, and only to plan the
-                    trip; you can remove it at any time.
+                    Merrymile), and your consent where required. Health information (allergies, mobility and medical needs, medical notes) is saved only with explicit consent, given by ticking a box
+                    when it is added, by the traveler or by the parent, guardian or organizer who manages their profile with their permission. It is used only to plan trips. You can withdraw consent at
+                    any time by removing those details.
                 </p>
 
                 <h2>4. Who can see your information</h2>

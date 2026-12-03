@@ -16,7 +16,8 @@ Last updated: 2026-12-03
   - liability cap (draft says USD 100)
   - response and deletion time (draft says 30 days)
   - "Last updated" date
-- [ ] **Have a lawyer review** the Privacy Policy and Terms, especially for EU users and health data.
+- [ ] **Have a lawyer review** the Privacy Policy and Terms, especially for EU users and health data. Ask also about
+  the consent wording on traveler profiles, and whether the Halal and Jain diet labels (which can reveal religion) need consent too.
 - [ ] **Email sending: Postmark** (on hold). Until it's set up, invites and password resets don't arrive.
   Steps: `docs/SERVICES.md` item 6.
 - [ ] **Stay22 sign-up** and `STAY22_AID` in Laravel Cloud. Until then, hotel links earn nothing.
@@ -28,7 +29,7 @@ Last updated: 2026-12-03
 
 ## 2. Built, waiting for "deploy"
 
-- Nothing waiting. (Delete my account went live on 2026-12-03.)
+- [ ] Health-data consent checkbox on traveler profiles (includes a database change).
 
 ## 3. Check on the live site after deploys
 
@@ -38,7 +39,6 @@ Last updated: 2026-12-03
 
 ## 4. Recommended features, not yet requested
 
-- [ ] **Health-data consent checkbox** where allergy and medical needs are entered (a lawyer may require it under GDPR).
 - [ ] **Contact email in the site footer** (once the address exists).
 - [ ] Booking buttons in "Needs your attention" and on the trip Overview.
 
