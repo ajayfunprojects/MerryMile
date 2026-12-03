@@ -107,6 +107,17 @@ function StayEditor({ s, onClose }: { s: Stay; onClose: () => void }) {
 }
 
 /** One stay: a single summary line that opens to show rooms, cost and confirmation. */
+function HotelIcon() {
+    return (
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 20V7" />
+            <path d="M3 16h18v4" />
+            <path d="M21 16v-3a3 3 0 0 0-3-3h-7v6" />
+            <circle cx="7" cy="12" r="2" />
+        </svg>
+    );
+}
+
 function StayCard({ t, s, onCompare, startOpen = false }: { t: Trip; s: Stay; onCompare: () => void; startOpen?: boolean }) {
     const [open, setOpen] = useState(startOpen);
     const [editing, setEditing] = useState(false);
@@ -115,12 +126,6 @@ function StayCard({ t, s, onCompare, startOpen = false }: { t: Trip; s: Stay; on
     const menu = t.can.edit
         ? [
               { label: 'Edit details', onSelect: () => (setOpen(true), setEditing(true)) },
-              ...(s.status !== 'booked'
-                  ? [
-                        { label: 'Mark booked', onSelect: () => act('patch', `/stays/${s.id}`, { status: 'booked' }) },
-                        { label: 'Compare alternatives', onSelect: onCompare },
-                    ]
-                  : []),
               { label: 'Remove stay', danger: true, onSelect: () => confirm('Remove this stay?') && act('delete', `/stays/${s.id}`) },
           ]
         : [];
@@ -144,10 +149,31 @@ function StayCard({ t, s, onCompare, startOpen = false }: { t: Trip; s: Stay; on
                     </span>
                 </button>
                 <div className="row" style={{ flex: 'none', gap: 4 }}>
-                    <Chip cls={s.status === 'booked' ? 'ok' : 'dash'}>{s.status === 'booked' ? 'Booked' : 'Planned'}</Chip>
+                    {(s.status === 'booked' || !t.can.edit) && <Chip cls={s.status === 'booked' ? 'ok' : 'dash'}>{s.status === 'booked' ? 'Booked' : 'Planned'}</Chip>}
                     <MoreMenu label={'More for ' + s.name} items={menu} />
                 </div>
             </div>
+            {t.can.edit && s.status !== 'booked' && (
+                <div className="staycta">
+                    <span className="staycta-ic" aria-hidden="true">
+                        <HotelIcon />
+                    </span>
+                    <div className="grow" style={{ minWidth: 0 }}>
+                        <b className="sm">Not booked yet</b>
+                        <div className="xs muted">
+                            Compare 4 and 5 star options in {s.city} for {nights} {nights === 1 ? 'night' : 'nights'}, then book.
+                        </div>
+                    </div>
+                    <div className="row staycta-btns">
+                        <button type="button" className="btn coral sm" onClick={onCompare}>
+                            Compare and book
+                        </button>
+                        <button type="button" className="btn ghost sm" onClick={() => act('patch', `/stays/${s.id}`, { status: 'booked' })}>
+                            Mark booked
+                        </button>
+                    </div>
+                </div>
+            )}
             {open && (
                 <div className="stack">
                     {editing && <StayEditor s={s} onClose={() => setEditing(false)} />}
