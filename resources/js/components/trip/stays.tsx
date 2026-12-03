@@ -7,15 +7,18 @@ import { OnSubBar } from './subbar';
 
 const SITE_LABEL: Record<string, string> = { roam: 'See hotels and prices', booking: 'Booking.com', expedia: 'Expedia', vrbo: 'Vrbo (homes)' };
 
-/** Find and book a place for a stay on a partner site. Merrymile earns a commission on bookings made this way. */
-function BookPanel({ t, s, onOpened, onClose }: { t: Trip; s: Stay; onOpened: () => void; onClose: () => void }) {
+/**
+ * Find and book a place for a stay on a partner site. Merrymile earns a commission on bookings made this way.
+ * Opened from a stay card, the trip Overview or "Needs your attention" (`from` is counted with the click).
+ */
+export function BookPanel({ t, s, from = 'stay_card', onOpened, onClose }: { t: Trip; s: Stay; from?: 'stay_card' | 'overview' | 'home'; onOpened?: () => void; onClose: () => void }) {
     const nights = nightsBetween(s.from, s.to);
     const g = t.book?.guests[String(s.id)];
     const sites = t.book?.sites ?? [];
     const [main, ...rest] = sites.length > 1 ? sites : ['', ...sites];
-    const href = (site: string) => `/go/stay/${s.id}?site=${site}&from=stay_card`;
+    const href = (site: string) => `/go/stay/${s.id}?site=${site}&from=${from}`;
     const open = () => {
-        onOpened();
+        onOpened?.();
         onClose();
     };
     return (
@@ -143,7 +146,7 @@ function StayEditor({ s, onClose }: { s: Stay; onClose: () => void }) {
 }
 
 /** One stay: a single summary line that opens to show rooms, cost and confirmation. */
-function HotelIcon() {
+export function HotelIcon() {
     return (
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
             <path d="M3 20V7" />

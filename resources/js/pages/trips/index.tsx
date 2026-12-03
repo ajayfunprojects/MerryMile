@@ -4,17 +4,19 @@ import { Shell } from '../../components/layout';
 import { RouteMap } from '../../components/route-map';
 import { SearchButton } from '../../components/search';
 import { usd } from '../../components/trip/expenses';
+import { toBook } from '../../components/trip/overview';
 import { live, placesLabel, Stage, tripStage } from '../../components/trip/shared';
+import { BookPanel, HotelIcon } from '../../components/trip/stays';
 import { Avs, Chip } from '../../components/ui';
 import { D, fd, nightsBetween, plural, todayIso } from '../../lib/util';
-import type { SharedProps, Trip } from '../../types';
+import type { SharedProps, Stay, Trip } from '../../types';
 
 const people = (t: Trip) => t.travelers.map((p) => ({ key: p.key, name: p.name }));
 const url = (t: Trip, q = '') => `/trips/${t.id}${q ? '?' + q : ''}`;
 const range = (t: Trip) => `${fd(t.start, { month: 'short', day: 'numeric' })} to ${fd(t.end, { month: 'short', day: 'numeric', year: 'numeric' })}`;
 const daysUntil = (iso: string) => Math.round((D(iso).getTime() - D(todayIso()).getTime()) / 864e5);
 
-type Todo = { title: string; sub: string; action: string; href: string; urgent?: boolean };
+type Todo = { title: string; sub: string; action: string; href: string; urgent?: boolean; book?: { t: Trip; s: Stay } };
 
 /** What the signed-in person should do next, across all their trips. Built only from what they may see. */
 function attention(trips: Trip[]): Todo[] {
@@ -42,8 +44,15 @@ function attention(trips: Trip[]): Todo[] {
             if (sug) out.push({ title: `${plural(sug, 'suggestion')} to review`, sub: t.name, action: 'Review', href: url(t, 'tab=plan&view=days&filter=suggested') });
             const warn = acts.filter((x) => x.warn);
             if (warn.length) out.push({ title: plural(warn.length, 'warning'), sub: `${t.name} · ${warn[0].warn}`, action: 'See', href: url(t, 'tab=plan&view=days&filter=warn'), urgent: true });
-            const unb = t.stays.filter((s) => s.status !== 'booked');
-            if (unb.length) out.push({ title: unb.length === 1 ? '1 stay isn’t booked' : `${unb.length} stays aren’t booked`, sub: `${t.name} · ${unb.map((s) => s.city).slice(0, 3).join(', ')}`, action: 'Book', href: url(t, 'tab=plan&view=stays&filter=todo'), urgent: soon });
+            const unb = toBook(t);
+            // Organizers can open the booking sites straight from here: one row per stay, soonest first.
+            if (unb.length && t.book) {
+                unb.slice(0, 2).forEach((s) => {
+                    const n = nightsBetween(s.from, s.to);
+                    out.push({ title: `Book: ${s.city}`, sub: `${t.name} · ${fd(s.from, { month: 'short', day: 'numeric' })} to ${fd(s.to, { month: 'short', day: 'numeric' })} · ${n} ${n === 1 ? 'night' : 'nights'}`, action: 'Compare and book', href: url(t, 'tab=plan&view=stays&filter=todo'), urgent: daysUntil(s.from) <= 14, book: { t, s } });
+                });
+                if (unb.length > 2) out.push({ title: `${plural(unb.length - 2, 'more stay')} to book`, sub: t.name, action: 'See all', href: url(t, 'tab=plan&view=stays&filter=todo') });
+            } else if (unb.length) out.push({ title: unb.length === 1 ? '1 stay isn’t booked' : `${unb.length} stays aren’t booked`, sub: `${t.name} · ${unb.map((s) => s.city).slice(0, 3).join(', ')}`, action: 'Book', href: url(t, 'tab=plan&view=stays&filter=todo'), urgent: soon });
             if (t.pending.length) out.push({ title: `${plural(t.pending.length, 'forwarded ticket')} to confirm`, sub: t.name, action: 'Confirm', href: url(t, 'tab=plan&view=flights') });
         }
         if (t.can.admin) {
@@ -57,6 +66,7 @@ function attention(trips: Trip[]): Todo[] {
 
 function NeedsAttention({ trips }: { trips: Trip[] }) {
     const [all, setAll] = useState(false);
+    const [booking, setBooking] = useState<{ t: Trip; s: Stay } | null>(null);
     const items = attention(trips);
     if (!items.length) return null;
     const shown = all ? items : items.slice(0, 5);
@@ -68,18 +78,31 @@ function NeedsAttention({ trips }: { trips: Trip[] }) {
             </div>
             <div>
                 {shown.map((x) => (
-                    <div key={x.title + x.sub} className="todo">
-                        <span className={'check' + (x.urgent ? ' urgent' : '')} aria-hidden="true"></span>
+                    <div key={x.title + x.sub} className={'todo' + (x.book ? ' booktodo' : '')}>
+                        {x.book ? (
+                            <span className="staycta-ic" aria-hidden="true">
+                                <HotelIcon />
+                            </span>
+                        ) : (
+                            <span className={'check' + (x.urgent ? ' urgent' : '')} aria-hidden="true"></span>
+                        )}
                         <div className="grow" style={{ minWidth: 0 }}>
                             <b>{x.title}</b>
                             <div className="xs muted">{x.sub}</div>
                         </div>
-                        <Link className={'btn sm' + (x.action === 'Pay' ? '' : ' ghost')} href={x.href}>
-                            {x.action}
-                        </Link>
+                        {x.book ? (
+                            <button type="button" className="btn coral sm" onClick={() => setBooking(x.book!)}>
+                                {x.action}
+                            </button>
+                        ) : (
+                            <Link className={'btn sm' + (x.action === 'Pay' ? '' : ' ghost')} href={x.href}>
+                                {x.action}
+                            </Link>
+                        )}
                     </div>
                 ))}
             </div>
+            {booking && <BookPanel t={booking.t} s={booking.s} from="home" onClose={() => setBooking(null)} />}
             {items.length > 5 && (
                 <button type="button" className="linkish sm" style={{ alignSelf: 'flex-start' }} onClick={() => setAll(!all)}>
                     {all ? 'Show fewer' : `Show all ${items.length}`}

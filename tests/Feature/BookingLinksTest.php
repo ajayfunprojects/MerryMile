@@ -56,3 +56,13 @@ it('falls back to a plain Booking.com search without an affiliate ID', function 
     $url = $this->actingAs($r['admin'])->get("/go/stay/{$stay->id}?site=expedia")->headers->get('Location');
     expect($url)->toStartWith('https://www.booking.com/searchresults.html?')->toContain('checkin='.$stay->check_in->toDateString());
 });
+
+it('counts clicks from the trip Overview, and treats an unknown source as the stay card', function () {
+    $r = tripWithRoles();
+    $stay = $r['trip']->stays()->first();
+
+    $this->actingAs($r['admin'])->get("/go/stay/{$stay->id}?site=booking&from=overview")->assertRedirect();
+    $this->actingAs($r['admin'])->get("/go/stay/{$stay->id}?site=booking&from=somewhere")->assertRedirect();
+
+    expect(BookingClick::orderBy('id')->pluck('source')->all())->toBe(['overview', 'stay_card']);
+});

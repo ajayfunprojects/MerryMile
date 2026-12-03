@@ -1,9 +1,11 @@
-import { addDays, fd, fmtT, plural, todayIso } from '../../lib/util';
-import type { Day, Money, Trip } from '../../types';
+import { useState } from 'react';
+import { addDays, fd, fmtT, nightsBetween, plural, todayIso } from '../../lib/util';
+import type { Day, Money, Stay, Trip } from '../../types';
 import { act, Chip } from '../ui';
 import { PayWith, usd } from './expenses';
 import { Who } from './person';
 import { Go, live, tripStage } from './shared';
+import { BookPanel, HotelIcon } from './stays';
 
 /**
  * A trip's front page. It changes with the trip's stage: a "Before you go" checklist while
@@ -66,7 +68,14 @@ function Summary({ t, go }: { t: Trip; go: Go }) {
 /** In family settle-up a payment's side can be a whole family, which has no profile to open. */
 const fam = (x: object, side: 'from' | 'to') => String((x as Record<string, unknown>)[side + 'Unit'] ?? '').startsWith('f');
 
-type Todo = { done: boolean; title: string; sub?: string; action?: string; run?: () => void };
+type Todo = { done: boolean; title: string; sub?: string; action?: string; run?: () => void; book?: boolean };
+
+/** Unbooked stays, soonest first. Organizers get a booking button for each (up to `max`). */
+export const toBook = (t: Trip) => t.stays.filter((s) => s.status !== 'booked').sort((a, b) => a.from.localeCompare(b.from));
+const stayDates = (s: Stay) => {
+    const n = nightsBetween(s.from, s.to);
+    return `${fd(s.from, { month: 'short', day: 'numeric' })} to ${fd(s.to, { month: 'short', day: 'numeric' })} · ${n} ${n === 1 ? 'night' : 'nights'}`;
+};
 
 function Planning({ t, go }: { t: Trip; go: Go }) {
     const acts = t.days.flatMap(live);
@@ -78,8 +87,22 @@ function Planning({ t, go }: { t: Trip; go: Go }) {
     const families = t.money?.families.some((f) => f.adults.length) ?? false;
     const adults = t.travelers.filter((p) => !p.isMinor).length;
 
+    const [booking, setBooking] = useState<Stay | null>(null);
+    // Organizers can open the booking sites right here, one stay at a time.
+    const bookHere = !!t.book && t.can.edit;
+    const bookRows: Todo[] = bookHere
+        ? [
+              ...toBook(t)
+                  .slice(0, 3)
+                  .map((s) => ({ done: false, title: `Book: ${s.city}`, sub: stayDates(s), action: 'Compare and book', run: () => setBooking(s), book: true })),
+              ...(unbooked.length > 3 ? [{ done: false, title: `${plural(unbooked.length - 3, 'more stay')} to book`, action: 'See all', run: () => go('plan', 'stays', { filter: 'todo' }) }] : []),
+          ]
+        : [];
     const todos: Todo[] = [
-        unbooked.length
+        ...bookRows,
+        bookHere && unbooked.length
+            ? null
+            : unbooked.length
             ? { done: false, title: unbooked.length === 1 ? '1 stay isn’t booked' : `${unbooked.length} stays aren’t booked`, sub: unbooked.slice(0, 2).map((s) => `${s.city}, ${fd(s.from, { month: 'short', day: 'numeric' })} – ${fd(s.to, { month: 'short', day: 'numeric' })}`).join(' · '), action: t.can.edit ? 'Book' : 'See', run: () => go('plan', 'stays', { filter: 'todo' }) }
             : { done: t.stays.length > 0, title: t.stays.length ? 'All stays booked' : 'No stays added yet', action: t.stays.length || !t.can.edit ? undefined : 'Add a stay', run: () => go('plan', 'stays') },
         noFlight.length
@@ -90,7 +113,7 @@ function Planning({ t, go }: { t: Trip; go: Go }) {
         ...(t.pending.length ? [{ done: false, title: `${plural(t.pending.length, 'forwarded ticket')} to confirm`, action: 'Confirm', run: () => go('plan', 'flights') }] : []),
         ...(t.invites.length ? [{ done: false, title: `${plural(t.invites.length, 'invite')} not accepted yet`, sub: t.invites.map((i) => i.email).slice(0, 2).join(', '), action: 'People', run: () => go('people') }] : []),
         ...(t.money?.canFamilies && !families && adults >= 4 ? [{ done: false, title: 'Set up families for settling up', sub: 'Optional · one payment per family at the end', action: 'Set up', run: () => go('people') }] : []),
-    ];
+    ].filter((x): x is Todo => x !== null);
     const open = todos.filter((x) => !x.done);
     const done = todos.filter((x) => x.done);
     const pct = Math.round((done.length / Math.max(1, todos.length)) * 100);
@@ -110,14 +133,20 @@ function Planning({ t, go }: { t: Trip; go: Go }) {
                 </div>
                 <div>
                     {open.map((x) => (
-                        <div key={x.title} className="todo">
-                            <span className="check" aria-hidden="true"></span>
+                        <div key={x.title + (x.sub ?? '')} className={'todo' + (x.book ? ' booktodo' : '')}>
+                            {x.book ? (
+                                <span className="staycta-ic" aria-hidden="true">
+                                    <HotelIcon />
+                                </span>
+                            ) : (
+                                <span className="check" aria-hidden="true"></span>
+                            )}
                             <div className="grow" style={{ minWidth: 0 }}>
                                 <b>{x.title}</b>
                                 {x.sub && <div className="xs muted">{x.sub}</div>}
                             </div>
                             {x.action && x.run && (
-                                <button type="button" className="btn ghost sm" onClick={x.run}>
+                                <button type="button" className={'btn sm ' + (x.book ? 'coral' : 'ghost')} onClick={x.run}>
                                     {x.action}
                                 </button>
                             )}
@@ -134,6 +163,7 @@ function Planning({ t, go }: { t: Trip; go: Go }) {
                     {!open.length && <p className="sm muted">Everything is ready. Enjoy the trip!</p>}
                 </div>
             </section>
+            {booking && <BookPanel t={t} s={booking} from="overview" onClose={() => setBooking(null)} />}
             <div className="stack">
                 {first && <DayCard t={t} d={first} label={`Day 1 · ${fd(first.date, { weekday: 'short', month: 'short', day: 'numeric' })}`} go={go} />}
                 <ChatPeek t={t} go={go} />
