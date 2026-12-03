@@ -10,6 +10,7 @@ import { OverviewTab } from '../../components/trip/overview';
 import { Go, resolveTab, scrollToDay, Section, VIEWS } from '../../components/trip/shared';
 import { StaysTab } from '../../components/trip/stays';
 import { TravelTab } from '../../components/trip/travel';
+import { SettingsTab } from '../../components/trip/settings';
 import { TravelersTab } from '../../components/trip/travelers';
 import type { Trip } from '../../types';
 
@@ -51,6 +52,7 @@ export default function ShowTrip({ trip, tab: initialTab }: { trip: Trip; tab: s
         money: { expenses: trip.money ? <ExpensesTab trip={trip} view="expenses" go={go} /> : null, settle: trip.money ? <ExpensesTab trip={trip} view="settle" go={go} /> : null },
         chat: { '': <ChatTab trip={trip} goTab={(k) => go(k)} /> },
         people: { '': <TravelersTab trip={trip} /> },
+        settings: { '': <SettingsTab trip={trip} /> },
     };
     const sub = VIEWS[at.section];
 

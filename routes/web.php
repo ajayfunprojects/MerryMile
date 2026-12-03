@@ -47,6 +47,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/trips', [TripController::class, 'store']);
     Route::post('/sample-trip', [TripController::class, 'sample'])->middleware('throttle:5,1');
     Route::get('/trips/{trip}', [TripController::class, 'show']);
+    Route::patch('/trips/{trip}', [TripController::class, 'update']);
     Route::delete('/trips/{trip}', [TripController::class, 'destroy']);
     Route::post('/trips/{trip}/archive', [TripController::class, 'archive']);
     Route::post('/trips/{trip}/unarchive', [TripController::class, 'unarchive']);

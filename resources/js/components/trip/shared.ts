@@ -21,7 +21,8 @@ export function groupInterests(t: Trip): [string, { trip: number; who: string[] 
 export const covered = (t: Trip, i: string) => t.days.some((d) => d.items.some((x) => x.interest === i && x.status !== 'dismissed'));
 
 /** The trip's sections. Plan and Money have sub-views; Viewers have no Money. */
-export type Section = 'overview' | 'plan' | 'money' | 'chat' | 'people';
+/** 'settings' is not in the section bar: it opens from the trip's ⋯ menu. */
+export type Section = 'overview' | 'plan' | 'money' | 'chat' | 'people' | 'settings';
 export const SECTIONS: [Section, string][] = [
     ['overview', 'Overview'],
     ['plan', 'Plan'],
@@ -63,7 +64,7 @@ export function resolveTab(t: Trip, tab?: string | null, view?: string | null): 
         today: ['overview', ''],
     };
     const [asked, legacyView] = legacy[tab ?? ''] ?? [(tab || 'overview') as Section, ''];
-    const section = tripSections(t).some(([k]) => k === asked) ? asked : 'overview';
+    const section = asked === 'settings' || tripSections(t).some(([k]) => k === asked) ? asked : 'overview';
     const views = VIEWS[section];
     const want = view || legacyView;
     return { section, view: views ? (views.some(([k]) => k === want) ? want : views[0][0]) : '' };

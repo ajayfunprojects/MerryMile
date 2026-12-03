@@ -182,3 +182,17 @@ it('shows a friendly message instead of an error page for blocked in-app actions
         ->assertStatus(303)
         ->assertSessionHas('toast', 'You do not have permission to do that.');
 });
+
+it('lets only Trip Admins rename a trip, and not once it is archived', function () {
+    $r = tripWithRoles();
+    $trip = $r['trip'];
+    foreach (['planner', 'adult', 'viewer', 'outsider'] as $role) {
+        $this->actingAs($r[$role])->patch("/trips/{$trip->id}", ['name' => 'Hacked'])->assertForbidden();
+    }
+    $this->actingAs($r['admin'])->patch("/trips/{$trip->id}", ['name' => ''])->assertSessionHasErrors('name');
+    $this->actingAs($r['admin'])->patch("/trips/{$trip->id}", ['name' => '  Shillong long weekend '])->assertRedirect();
+    expect($trip->fresh()->name)->toBe('Shillong long weekend');
+
+    $trip->update(['status' => 'archived', 'archived_at' => now()]);
+    $this->actingAs($r['admin'])->patch("/trips/{$trip->id}", ['name' => 'Again'])->assertForbidden();
+});

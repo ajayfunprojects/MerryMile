@@ -384,3 +384,35 @@ span.chip.payopt .linkish{white-space:nowrap}
 .catline{display:flex;flex-direction:column;gap:6px}
 .card>.row.between:first-child{flex-wrap:nowrap;align-items:baseline}.card>.row.between:first-child>h2{min-width:0}.card>.row.between:first-child>.linkish,.card>.row.between:first-child>span{flex:none}
 @media (max-width:860px){.app.in-trip>.side{display:none}}
+
+/* ---------- Summary lines instead of tiles (Stage 2) ---------- */
+/* The old stat tiles become one compact row of pills: "6/20 activities booked". Same buttons, same filters. */
+.stats{display:flex;flex-wrap:wrap;gap:8px}
+.stat{flex-direction:row;align-items:baseline;gap:6px;border-radius:999px;padding:8px 14px;background:var(--surface)}
+.stat b{font-size:15px;font-weight:700;letter-spacing:0;line-height:1.2}
+.stat span{font-size:14px;font-weight:500}
+@media (max-width:1100px){.stats{display:flex}}
+/* Trip settings */
+.setrow{display:flex;align-items:center;gap:16px;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.settings .card>h2+.setrow,.settings .card>h2+form+.setrow{border-top:0}
+.settings{max-width:820px}
+/* Search */
+.btn.icon{width:44px;padding:0;justify-content:center}
+.searchbox{gap:12px}
+.searchfield{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:16px;padding:0 14px;background:var(--surface)}
+.searchfield:focus-within{box-shadow:var(--ring);border-color:var(--brand)}
+.searchfield input{border:0;box-shadow:none!important;background:none;padding:0;flex:1;outline:none}
+.searchlist{max-height:min(60vh,520px);overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.searchhit{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;cursor:pointer}
+.searchhit[aria-selected=true]{background:var(--raised)}
+.overlay:has(.searchbox){align-items:flex-start;padding-top:10vh}
+/* Trips home */
+.tripline{display:flex;align-items:center;gap:20px;text-decoration:none;color:inherit;flex-direction:row}
+.tripline:hover{border-color:var(--brand)}
+.tripmap{width:200px;flex:none;border-radius:18px;overflow:hidden;background:var(--raised)}
+.tripmap svg{display:block;width:100%;height:auto}
+.tripside{display:flex;flex-direction:column;align-items:flex-end;gap:12px;flex:none}
+.summary{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--muted)}.summary b{color:var(--ink);font-family:var(--font-head)}
+.check.urgent{border-color:var(--coral)}
+@media (max-width:860px){.tripline{flex-wrap:wrap}.tripmap{width:100%}.tripside{flex-direction:row;width:100%;justify-content:space-between;align-items:center}}
+@media (max-width:860px){.tripmap{max-height:120px}}

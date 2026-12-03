@@ -3,6 +3,7 @@ import { ReactElement, useState } from 'react';
 import { ADDON_LABEL, D, fd, ROLE_LABEL, todayIso } from '../../lib/util';
 import type { Trip } from '../../types';
 import { act, Avs, Chip, Field, MenuItem, Modal, MoreMenu, ToggleChip } from '../ui';
+import { SearchButton } from '../search';
 import { Go, placesLabel, Section, tripSections, tripStage } from './shared';
 
 export function InviteModal({ trip, onClose }: { trip: Trip; onClose: () => void }) {
@@ -67,7 +68,7 @@ export function InviteModal({ trip, onClose }: { trip: Trip; onClose: () => void
     );
 }
 
-function DeleteModal({ trip, onClose }: { trip: Trip; onClose: () => void }) {
+export function DeleteModal({ trip, onClose }: { trip: Trip; onClose: () => void }) {
     const [name, setName] = useState('');
     return (
         <Modal label="Delete trip" onClose={onClose}>
@@ -104,6 +105,7 @@ const SECTION_ICONS: Record<Section, ReactElement> = {
     plan: <path d="M4 5h16v15H4z M4 10h16 M9 3v4 M15 3v4" />,
     money: <path d="M3 6h18v12H3z M12 9.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0-5" />,
     chat: <path d="M4 5h16v11H9l-5 4z" />,
+    settings: <path d="M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6" />,
     people: <path d="M9 4.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7 M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5 M17 6.5a2.5 2.5 0 1 0 0 5 M19 20c-.3-1.8-1-3.2-2-4.2" />,
 };
 
@@ -124,26 +126,13 @@ export function TripNavBar({ trip: t, section, go }: { trip: Trip; section: Sect
 }
 
 export function TripHeader({ trip: t, section, go }: { trip: Trip; section: Section; go: Go }) {
-    const [modal, setModal] = useState<null | 'invite' | 'delete'>(null);
+    const [modal, setModal] = useState<null | 'invite'>(null);
     const people = t.travelers.map((p) => ({ key: p.key, name: p.name }));
     // Less-used and risky actions live in the ⋯ menu to keep the header calm.
     const [stage, stageCls] = stageLabel(t);
     const more: MenuItem[] = [
         ...(t.can.admin ? [{ label: 'Invite people', onSelect: () => setModal('invite') }] : []),
-        ...(t.can.admin
-            ? [
-                  {
-                      label: 'Archive trip',
-                      onSelect: () => {
-                          const open = t.money?.transfers.length ?? 0;
-                          if (open && !confirm(`${open} ${open === 1 ? 'payment is' : 'payments are'} still needed to settle up. Archived trips are read-only. Archive anyway?`)) return;
-                          act('post', `/trips/${t.id}/archive`);
-                      },
-                  },
-              ]
-            : []),
-        ...(t.archived && t.can.adminRole ? [{ label: 'Reopen trip', onSelect: () => act('post', `/trips/${t.id}/unarchive`) }] : []),
-        ...(t.can.adminRole ? [{ label: 'Delete trip…', onSelect: () => setModal('delete'), danger: true }] : []),
+        { label: 'Trip settings', onSelect: () => go('settings') },
     ];
     return (
         <div className="stack">
@@ -173,6 +162,7 @@ export function TripHeader({ trip: t, section, go }: { trip: Trip; section: Sect
                             { label: 'Add to calendar (.ics)', onSelect: () => (window.location.href = `/trips/${t.id}/calendar.ics`) },
                         ]}
                     />
+                    <SearchButton trips={[t]} here={{ id: t.id, go }} />
                     <MoreMenu label="More trip actions" items={more} />
                 </div>
             </div>
@@ -185,7 +175,6 @@ export function TripHeader({ trip: t, section, go }: { trip: Trip; section: Sect
                 ))}
             </nav>
             {modal === 'invite' && <InviteModal trip={t} onClose={() => setModal(null)} />}
-            {modal === 'delete' && <DeleteModal trip={t} onClose={() => setModal(null)} />}
         </div>
     );
 }

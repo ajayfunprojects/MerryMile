@@ -1,278 +1,214 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { Shell } from '../../components/layout';
 import { RouteMap } from '../../components/route-map';
-import { placesLabel } from '../../components/trip/shared';
-import { Avs, Chip, smallChip } from '../../components/ui';
-import { D, fd, nightsBetween, plural, tmin, todayIso, tshow } from '../../lib/util';
-import type { Day, Trip } from '../../types';
+import { SearchButton } from '../../components/search';
+import { usd } from '../../components/trip/expenses';
+import { live, placesLabel, Stage, tripStage } from '../../components/trip/shared';
+import { Avs, Chip } from '../../components/ui';
+import { D, fd, nightsBetween, plural, todayIso } from '../../lib/util';
+import type { SharedProps, Trip } from '../../types';
 
-const live = (d: Day) => d.items.filter((x) => x.status !== 'dismissed');
 const people = (t: Trip) => t.travelers.map((p) => ({ key: p.key, name: p.name }));
+const url = (t: Trip, q = '') => `/trips/${t.id}${q ? '?' + q : ''}`;
+const range = (t: Trip) => `${fd(t.start, { month: 'short', day: 'numeric' })} to ${fd(t.end, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+const daysUntil = (iso: string) => Math.round((D(iso).getTime() - D(todayIso()).getTime()) / 864e5);
 
-interface Ev {
-    date: string;
-    time: string;
-    kind: string;
-    title: string;
-    trip: Trip;
-    href: string;
-}
+type Todo = { title: string; sub: string; action: string; href: string; urgent?: boolean };
 
-function NextUp({ trips }: { trips: Trip[] }) {
-    const [open, setOpen] = useState(false);
-    const today = todayIso();
-    const ev: Ev[] = [];
+/** What the signed-in person should do next, across all their trips. Built only from what they may see. */
+function attention(trips: Trip[]): Todo[] {
+    const out: Todo[] = [];
     trips.forEach((t) => {
-        const tab = (v: string) => `/trips/${t.id}?tab=${v}`;
-        const arr = t.travelers.map((p) => p.flights?.arr).filter((a) => a && a.time) as { no: string; time: string }[];
-        if (arr.length) {
-            const e = arr.map((a) => a.time).sort()[0];
-            ev.push({ date: t.start, time: e, kind: 'Arrivals', title: plural(arr.length, 'traveler') + ' land, first at ' + tshow(e), trip: t, href: tab('travel') });
+        const stage = tripStage(t);
+        if (stage === 'archived') return;
+        const m = t.money;
+        // Money first: what I owe, on trips that are under way or over.
+        if (m && stage !== 'planning') {
+            const fam = m.settleBy === 'family' && m.families.some((f) => f.adults.length);
+            const myFam = m.families.find((f) => f.adults.some((a) => a.id === m.me));
+            const pays = fam ? m.familyTransfers : m.transfers;
+            pays.filter((x) => (fam && myFam ? ('fromUnit' in x ? x.fromUnit : '') === 'f' + myFam.id : x.from === m.me)).forEach((x) =>
+                out.push({ title: `${fam && myFam ? myFam.name + ' owe' : 'You owe'} ${x.toName} ${usd(x.amount)}`, sub: `${t.name} · ${stage === 'ended' ? 'ended ' + fd(t.end, { month: 'short', day: 'numeric' }) : 'so far'}`, action: 'Pay', href: url(t, 'tab=money&view=settle'), urgent: stage === 'ended' }),
+            );
         }
-        const dep = t.travelers.map((p) => p.flights?.dep).filter((a) => a && a.time) as { no: string; time: string }[];
-        if (dep.length) {
-            const e = dep.map((a) => a.time).sort()[0];
-            ev.push({ date: t.end, time: e, kind: 'Departures', title: plural(dep.length, 'flight') + ', first at ' + tshow(e), trip: t, href: tab('travel') });
+        if (stage === 'ended') return;
+        const acts = t.days.flatMap(live);
+        const me = t.travelers.find((p) => p.isSelf);
+        const soon = daysUntil(t.start) <= 14;
+        if (me?.canEditFlights && !me.isMinor && !me.flights?.arr) out.push({ title: 'Add your flight', sub: `${t.name} · arrivals due ${fd(t.start, { month: 'short', day: 'numeric' })}`, action: 'Add', href: url(t, 'tab=plan&view=flights'), urgent: soon });
+        if (t.can.edit) {
+            const sug = acts.filter((x) => x.status === 'suggested').length;
+            if (sug) out.push({ title: `${plural(sug, 'suggestion')} to review`, sub: t.name, action: 'Review', href: url(t, 'tab=plan&view=days&filter=suggested') });
+            const warn = acts.filter((x) => x.warn);
+            if (warn.length) out.push({ title: plural(warn.length, 'warning'), sub: `${t.name} · ${warn[0].warn}`, action: 'See', href: url(t, 'tab=plan&view=days&filter=warn'), urgent: true });
+            const unb = t.stays.filter((s) => s.status !== 'booked');
+            if (unb.length) out.push({ title: unb.length === 1 ? '1 stay isn’t booked' : `${unb.length} stays aren’t booked`, sub: `${t.name} · ${unb.map((s) => s.city).slice(0, 3).join(', ')}`, action: 'Book', href: url(t, 'tab=plan&view=stays&filter=todo'), urgent: soon });
+            if (t.pending.length) out.push({ title: `${plural(t.pending.length, 'forwarded ticket')} to confirm`, sub: t.name, action: 'Confirm', href: url(t, 'tab=plan&view=flights') });
         }
-        t.legs.forEach((l) => ev.push({ date: l.date, time: '', kind: 'Transfer', title: l.from + ' to ' + l.to, trip: t, href: tab('travel') }));
-        t.stays.forEach((x) => ev.push({ date: x.from, time: '', kind: 'Check-in', title: x.name, trip: t, href: tab('stays') }));
-        t.days.forEach((d) =>
-            d.items.filter((x) => x.fixed && x.status !== 'dismissed').forEach((x) => ev.push({ date: d.date, time: x.fixed!, kind: 'Event', title: x.text, trip: t, href: `/trips/${t.id}?tab=itinerary#day-${d.n}` })),
-        );
+        if (t.can.admin) {
+            const others = t.can.personal ? t.travelers.filter((p) => !p.isSelf && !p.isMinor && !p.flights?.arr) : [];
+            if (others.length) out.push({ title: `${plural(others.length, 'traveler')} without flights`, sub: `${t.name} · ${others.map((p) => p.first).slice(0, 3).join(', ')}`, action: 'See', href: url(t, 'tab=plan&view=flights') });
+            if (t.invites.length) out.push({ title: `${plural(t.invites.length, 'invite')} not accepted yet`, sub: `${t.name} · ${t.invites.map((i) => i.email).slice(0, 2).join(', ')}`, action: 'People', href: url(t, 'tab=people') });
+        }
     });
-    const up = ev
-        .filter((e) => e.date >= today)
-        .sort((a, b) => a.date.localeCompare(b.date) || tmin(a.time) - tmin(b.time))
-        .slice(0, 5);
-    if (!up.length) return null;
-    const t0 = new Date();
-    t0.setHours(0, 0, 0, 0);
-    const when = (e: Ev) => {
-        const df = Math.round((D(e.date).getTime() - t0.getTime()) / 864e5);
-        return df <= 0 ? 'Today' : df === 1 ? 'Tomorrow' : 'In ' + df + ' days';
-    };
-    return (
-        <div style={{ position: 'relative' }}>
-            <button className="btn ghost" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}>
-                Next up · {up[0].kind} {when(up[0]).toLowerCase()} ▾
-            </button>
-            {open && (
-                <div className="pop" role="menu" aria-label="Next up">
-                    {up.map((e, i) => (
-                        <Link key={i} className="nrow" role="menuitem" href={e.href}>
-                            <div className="row between">
-                                <b className="sm">{e.title}</b>
-                                <span className="xs muted" style={{ whiteSpace: 'nowrap' }}>
-                                    <b>{when(e)}</b>
-                                </span>
-                            </div>
-                            <span className="xs muted">
-                                {e.kind} · {fd(e.date)}
-                                {e.time ? ' · ' + tshow(e.time) : ''} · {e.trip.name}
-                            </span>
-                        </Link>
-                    ))}
-                </div>
-            )}
-        </div>
-    );
+    return out.sort((a, b) => Number(!!b.urgent) - Number(!!a.urgent));
 }
 
-function BigCard({ t }: { t: Trip }) {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const diff = Math.round((D(t.start).getTime() - today.getTime()) / 864e5);
-    const over = D(t.end) < today;
-    const when = over ? 'Ended' : diff > 0 ? `Starts in ${plural(diff, 'day')}` : 'In progress';
-    const all = t.days.flatMap(live);
-    const sug = all.filter((x) => x.status === 'suggested').length;
-    const bk = all.filter((x) => x.status === 'booked').length;
-    const warns = all.filter((x) => x.warn).length;
-    const nofl = t.can.personal ? t.travelers.filter((p) => !p.isMinor && !p.flights?.arr).length : 0;
-    const unb = t.stays.filter((x) => x.status !== 'booked').length;
-    const sb = t.stays.length - unb;
-    const nights = nightsBetween(t.start, t.end);
-    const go = (q: string) => `/trips/${t.id}?${q}`;
-    // [chip style, label, where it opens]
-    const att: [string, string, string][] = [];
-    if (sug) att.push(['coral', plural(sug, 'suggestion') + ' to review', go('tab=itinerary&filter=suggested')]);
-    if (warns) att.push(['warn', plural(warns, 'warning'), go('tab=itinerary&filter=warn')]);
-    if (t.pending.length) att.push(['dash', plural(t.pending.length, 'forwarded ticket') + ' to confirm', go('tab=travel')]);
-    if (nofl) att.push(['dash', plural(nofl, 'arrival') + ' missing', go('tab=travel')]);
-    if (unb) att.push(['dash', plural(unb, 'stay') + ' not booked', go('tab=stays&filter=todo')]);
-    const dayCls = (d: Day) => {
-        const it = live(d);
-        if (it.some((x) => x.warn)) return 'warn';
-        if (!it.length) return '';
-        if (it.some((x) => x.status === 'suggested')) return 'suggested';
-        return it.every((x) => x.status === 'booked') ? 'booked' : 'planned';
-    };
+function NeedsAttention({ trips }: { trips: Trip[] }) {
+    const [all, setAll] = useState(false);
+    const items = attention(trips);
+    if (!items.length) return null;
+    const shown = all ? items : items.slice(0, 5);
     return (
-        <section className="card tripcard" aria-label={t.name}>
-            <div className="stack">
-                <div className="row between">
-                    <div className="row">
-                        <Chip cls={over ? 'dash' : 'coral'}>{when}</Chip>
-                        <Chip>Planning</Chip>
-                    </div>
-                    <Avs people={people(t)} />
-                </div>
-                <div>
-                    <h1>{t.name}</h1>
-                    <p className="muted">
-                        {fd(t.start, { month: 'short', day: 'numeric' })} to {fd(t.end, { month: 'short', day: 'numeric', year: 'numeric' })} · {plural(nights, 'night')} · {placesLabel(t.dests)}
-                    </p>
-                </div>
-                <div className="stats">
-                    <Link className="stat statbtn" href={go('tab=travelers')}>
-                        <b>{t.travelers.length}</b>
-                        <span>Travelers</span>
-                    </Link>
-                    <Link className="stat statbtn" href={go('tab=itinerary&filter=booked')}>
-                        <b>
-                            {bk}/{all.length}
-                        </b>
-                        <span>Activities booked</span>
-                    </Link>
-                    <Link className="stat statbtn" href={go('tab=stays')}>
-                        <b>
-                            {sb}/{t.stays.length}
-                        </b>
-                        <span>Stays booked</span>
-                    </Link>
-                    <Link className="stat statbtn" href={go('tab=travel')}>
-                        <b>{t.legs.length}</b>
-                        <span>Transfers</span>
-                    </Link>
-                </div>
-                <div className="wrap">
-                    {att.length ? (
-                        att.map((a) => (
-                            <Link key={a[1]} className={'chip chiplink ' + a[0]} href={a[2]}>
-                                {a[1]} ›
-                            </Link>
-                        ))
-                    ) : (
-                        <Chip cls="ok">Everything is on track</Chip>
-                    )}
-                </div>
-                <div className="row">
-                    <Link className="btn" href={`/trips/${t.id}`}>
-                        Open trip
-                    </Link>
-                    <Link className="btn ghost" href={`/trips/${t.id}?tab=chat`}>
-                        Group chat
-                    </Link>
-                </div>
-                <div>
-                    <h3 style={{ marginBottom: 6 }}>Day by day</h3>
-                    <div className="tl dtl" role="list">
-                        {t.days.length ? (
-                            t.days.map((d) => {
-                                const it = live(d);
-                                const b = it.filter((x) => x.status === 'booked').length;
-                                const g = it.filter((x) => x.status === 'suggested').length;
-                                return (
-                                    <Link key={d.id} className={'tli ' + dayCls(d)} href={`/trips/${t.id}?tab=itinerary#day-${d.n}`} role="listitem" style={{ textDecoration: 'none' }}>
-                                        <div className="grow">
-                                            <b className="sm">{fd(d.date)}</b> <span className="sm">{d.title || 'Nothing planned yet'}</span>
-                                            {d.stay && <div className="xs muted">{d.stay}</div>}
-                                        </div>
-                                        {g ? (
-                                            <Chip cls="coral" style={smallChip}>
-                                                {g} to review
-                                            </Chip>
-                                        ) : b ? (
-                                            <Chip cls="ok" style={smallChip}>
-                                                {b} booked
-                                            </Chip>
-                                        ) : (
-                                            <Chip cls="dash" style={smallChip}>
-                                                {it.length} planned
-                                            </Chip>
-                                        )}
-                                    </Link>
-                                );
-                            })
-                        ) : (
-                            <p className="muted sm">No days yet.</p>
-                        )}
-                    </div>
-                </div>
+        <section className="card stack" aria-labelledby="att-h">
+            <div className="row between">
+                <h2 id="att-h">Needs your attention</h2>
+                <Chip cls="warn">{items.length}</Chip>
             </div>
-            <div className="stack">
-                <Link href={`/trips/${t.id}`} aria-label={'Open ' + t.name} style={{ display: 'block' }}>
-                    <RouteMap trip={t} labels />
-                </Link>
-                <div className="card stack" style={{ boxShadow: 'none' }}>
-                    <h3>Where you will sleep</h3>
-                    {t.stays.length ? (
-                        t.stays.map((x) => (
-                            <Link key={x.id} className="item itemlink" href={go('tab=stays')} style={{ padding: '8px 0' }}>
-                                <div className="grow">
-                                    <b className="sm">{x.city}</b>
-                                    <div className="xs muted">{x.name}</div>
-                                </div>
-                                <span className="xs muted" style={{ whiteSpace: 'nowrap' }}>
-                                    {fd(x.from, { month: 'short', day: 'numeric' })} to {fd(x.to, { month: 'short', day: 'numeric' })}
-                                </span>
-                            </Link>
-                        ))
-                    ) : (
-                        <p className="muted sm">No stays yet. Add them from the Stays tab.</p>
-                    )}
-                </div>
+            <div>
+                {shown.map((x) => (
+                    <div key={x.title + x.sub} className="todo">
+                        <span className={'check' + (x.urgent ? ' urgent' : '')} aria-hidden="true"></span>
+                        <div className="grow" style={{ minWidth: 0 }}>
+                            <b>{x.title}</b>
+                            <div className="xs muted">{x.sub}</div>
+                        </div>
+                        <Link className={'btn sm' + (x.action === 'Pay' ? '' : ' ghost')} href={x.href}>
+                            {x.action}
+                        </Link>
+                    </div>
+                ))}
             </div>
+            {items.length > 5 && (
+                <button type="button" className="linkish sm" style={{ alignSelf: 'flex-start' }} onClick={() => setAll(!all)}>
+                    {all ? 'Show fewer' : `Show all ${items.length}`}
+                </button>
+            )}
         </section>
     );
 }
 
-function SmallCard({ t }: { t: Trip }) {
+function stageChip(t: Trip, stage: Stage): [string, string] {
+    if (stage === 'archived') return ['Archived', 'dash'];
+    if (stage === 'ended') {
+        const m = t.money;
+        const open = m ? (m.settleBy === 'family' && m.families.some((f) => f.adults.length) ? m.familyTransfers.length : m.transfers.length) : 0;
+        return open ? ['Settle up', 'warn'] : ['Ended', 'dash'];
+    }
+    if (stage === 'during') return [`Day ${1 - daysUntil(t.start)} of ${nightsBetween(t.start, t.end) + 1}`, 'ok'];
+    const n = daysUntil(t.start);
+    return [n === 1 ? 'Starts tomorrow' : `Starts in ${n} days`, 'coral'];
+}
+
+/** One trip, one line of numbers. Everything else is a click away inside the trip. */
+function TripCard({ t }: { t: Trip }) {
+    const stage = tripStage(t);
+    const [label, cls] = stageChip(t, stage);
+    const acts = t.days.flatMap(live);
+    const booked = acts.filter((x) => x.status === 'booked').length;
+    const stays = t.stays.filter((s) => s.status === 'booked').length;
+    const sug = acts.filter((x) => x.status === 'suggested').length;
+    const spent = t.money?.expenses.reduce((n, e) => n + e.amount, 0) ?? 0;
     return (
-        <Link className="card" style={{ textDecoration: 'none', color: 'inherit' }} href={`/trips/${t.id}`}>
-            <div className="row between">
-                <Chip cls="dash">Archived</Chip>
+        <Link className="card tripline" href={url(t)} aria-label={`${t.name}, ${label}`}>
+            <div className="tripmap" aria-hidden="true">
+                <RouteMap trip={t} h={150} />
+            </div>
+            <div className="grow stack" style={{ gap: 6, minWidth: 0 }}>
+                <div className="row">
+                    <Chip cls={cls}>{label}</Chip>
+                    <span className="muted sm">
+                        {range(t)} · {plural(t.travelers.length, 'traveler')}
+                    </span>
+                </div>
+                <h2>{t.name}</h2>
+                <div className="muted sm">{placesLabel(t.dests)}</div>
+                <div className="summary">
+                    {stage === 'planning' || stage === 'during' ? (
+                        <>
+                            <span>
+                                <b>
+                                    {booked}/{acts.length}
+                                </b>{' '}
+                                booked
+                            </span>
+                            {t.stays.length > 0 && (
+                                <span>
+                                    <b>
+                                        {stays}/{t.stays.length}
+                                    </b>{' '}
+                                    stays
+                                </span>
+                            )}
+                            {sug > 0 && t.can.edit && (
+                                <span>
+                                    <b>{sug}</b> to review
+                                </span>
+                            )}
+                        </>
+                    ) : null}
+                    {t.money && spent > 0 && (
+                        <span>
+                            <b>{usd(spent)}</b> spent
+                        </span>
+                    )}
+                </div>
+            </div>
+            <div className="tripside">
                 <Avs people={people(t)} />
-            </div>
-            <h2 style={{ marginTop: 10 }}>{t.name}</h2>
-            <div className="muted sm">
-                {fd(t.start, { month: 'short', day: 'numeric' })} to {fd(t.end, { month: 'short', day: 'numeric', year: 'numeric' })} · {plural(t.travelers.length, 'traveler')}
-            </div>
-            <div className="muted sm" style={{ marginTop: 4 }}>
-                {placesLabel(t.dests)}
+                <span className="btn sm">Open trip</span>
             </div>
         </Link>
     );
 }
 
 export default function TripsIndex({ trips }: { trips: Trip[] }) {
-    const act = trips.filter((t) => !t.archived);
-    const old = trips.filter((t) => t.archived);
+    const user = usePage<SharedProps>().props.auth.user;
     const [loading, setLoading] = useState(false);
+    const by = (s: Stage[]) => trips.filter((t) => s.includes(tripStage(t)));
+    const now = by(['during']);
+    const coming = by(['planning']);
+    const earlier = by(['ended', 'archived']).sort((a, b) => b.end.localeCompare(a.end));
+    const h = new Date().getHours();
+    const hello = (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening') + (user ? ', ' + user.name.split(' ')[0] : '') + '.';
     return (
         <Shell active="trips">
             <Head title="Your trips" />
-            <main className="stack">
+            <main className="stack home">
                 <div className="row between">
                     <div>
                         <h1>Your trips</h1>
-                        <p className="muted">Plan with your group. Estimates become actuals as you book.</p>
+                        <p className="muted">{hello}</p>
                     </div>
                     <div className="row">
-                        <NextUp trips={act} />
+                        {trips.length > 0 && <SearchButton trips={trips} />}
                         <Link className="btn coral" href="/trips/create">
                             New trip
                         </Link>
                     </div>
                 </div>
-                {act.map((t) => (
-                    <BigCard key={t.id} t={t} />
-                ))}
+                <NeedsAttention trips={trips} />
+                {now.length > 0 && (
+                    <>
+                        <h2>Happening now</h2>
+                        {now.map((t) => (
+                            <TripCard key={t.id} t={t} />
+                        ))}
+                    </>
+                )}
+                {coming.length > 0 && (
+                    <>
+                        <h2>Coming up</h2>
+                        {coming.map((t) => (
+                            <TripCard key={t.id} t={t} />
+                        ))}
+                    </>
+                )}
                 <Link className="card" style={{ textDecoration: 'none', color: 'inherit', borderStyle: 'dashed', boxShadow: 'none' }} href="/trips/create">
                     <h2>Start a new trip</h2>
                     <p className="muted sm" style={{ marginTop: 6 }}>
-                        Name it, pick a ballpark date range and destinations, choose interests, then add your group.
+                        Name it, pick a ballpark date range and destinations, then add your group.
                     </p>
                 </Link>
                 {!trips.length && (
@@ -293,13 +229,26 @@ export default function TripsIndex({ trips }: { trips: Trip[] }) {
                         </div>
                     </div>
                 )}
-                {old.length > 0 && (
+                {earlier.length > 0 && (
                     <>
-                        <h2>Past trips</h2>
+                        <h2>Earlier</h2>
                         <div className="g2">
-                            {old.map((t) => (
-                                <SmallCard key={t.id} t={t} />
-                            ))}
+                            {earlier.map((t) => {
+                                const [label, cls] = stageChip(t, tripStage(t));
+                                const spent = t.money?.expenses.reduce((n, e) => n + e.amount, 0) ?? 0;
+                                return (
+                                    <Link key={t.id} className="card" style={{ textDecoration: 'none', color: 'inherit' }} href={url(t, cls === 'warn' ? 'tab=overview' : '')}>
+                                        <div className="row between">
+                                            <h3>{t.name}</h3>
+                                            <Chip cls={cls}>{label}</Chip>
+                                        </div>
+                                        <div className="muted sm" style={{ marginTop: 4 }}>
+                                            {range(t)} · {plural(t.travelers.length, 'traveler')}
+                                            {spent ? ' · ' + usd(spent) + ' spent' : ''}
+                                        </div>
+                                    </Link>
+                                );
+                            })}
                         </div>
                     </>
                 )}

@@ -87,6 +87,16 @@ class TripController extends Controller
         ]);
     }
 
+    /** Rename a trip (trip Settings). Trip Admins only, and not while archived. */
+    public function update(Request $request, Trip $trip): RedirectResponse
+    {
+        TripAccess::for($trip, $request->user())->abortUnless('admin');
+        $data = $request->validate(['name' => 'required|string|max:120']);
+        $trip->update(['name' => trim($data['name'])]);
+
+        return back()->with('toast', 'Trip renamed.');
+    }
+
     public function archive(Request $request, Trip $trip): RedirectResponse
     {
         TripAccess::for($trip, $request->user())->abortUnless('admin');
