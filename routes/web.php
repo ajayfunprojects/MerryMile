@@ -62,6 +62,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/days/{day}/suggest', [ItineraryController::class, 'suggest']);
     Route::patch('/activities/{activity}', [ItineraryController::class, 'updateActivity']);
     Route::delete('/activities/{activity}', [ItineraryController::class, 'destroyActivity']);
+    Route::patch('/activities/{activity}/cost', [ItineraryController::class, 'activityCost']);
 
     // Getting there, transfers, stays, tickets
     Route::patch('/trips/{trip}/deadline', [LogisticsController::class, 'deadline']);

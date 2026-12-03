@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { Fragment, ReactElement, useEffect, useState } from 'react';
 import { Shell } from '../../components/layout';
+import { ActivitiesTab } from '../../components/trip/activities';
 import { AddMenu } from '../../components/trip/add-menu';
 import { ChatTab } from '../../components/trip/chat';
 import { ExpensesTab } from '../../components/trip/expenses';
@@ -48,7 +49,7 @@ export default function ShowTrip({ trip, tab: initialTab }: { trip: Trip; tab: s
 
     const views: Record<Section, Record<string, ReactElement | null>> = {
         overview: { '': <OverviewTab trip={trip} go={go} /> },
-        plan: { days: <ItineraryTab trip={trip} />, stays: <StaysTab trip={trip} />, flights: <TravelTab trip={trip} /> },
+        plan: { days: <ItineraryTab trip={trip} />, activities: <ActivitiesTab trip={trip} go={go} />, stays: <StaysTab trip={trip} />, flights: <TravelTab trip={trip} /> },
         money: { expenses: trip.money ? <ExpensesTab trip={trip} view="expenses" go={go} /> : null, settle: trip.money ? <ExpensesTab trip={trip} view="settle" go={go} /> : null },
         chat: { '': <ChatTab trip={trip} goTab={(k) => go(k)} /> },
         people: { '': <TravelersTab trip={trip} /> },

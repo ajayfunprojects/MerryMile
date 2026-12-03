@@ -10,6 +10,7 @@ use App\Support\Samples;
 use App\Support\TripAccess;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class ItineraryController extends Controller
 {
@@ -105,20 +106,43 @@ class ItineraryController extends Controller
             'text' => 'sometimes|string|max:500',
             'fixed' => 'sometimes|nullable|string|max:20',
             'warn' => 'sometimes|nullable|string|max:500',
+            'conf' => 'sometimes|nullable|string|max:300',
+            'day_id' => 'sometimes|integer',
         ]);
+        if (array_key_exists('day_id', $data)) {
+            // Moving to another day: only a day of the same trip.
+            $to = $activity->day->trip->days()->whereKey($data['day_id'])->first();
+            if (! $to) {
+                throw ValidationException::withMessages(['day_id' => 'Pick a day of this trip.']);
+            }
+            if ($to->id !== $activity->day_id) {
+                $activity->update(['day_id' => $to->id, 'position' => ($to->activities()->max('position') ?? 0) + 1]);
+            }
+        }
         $activity->update(array_filter([
             'status' => $data['status'] ?? null,
             'title' => $data['text'] ?? null,
         ]) + (array_key_exists('fixed', $data) ? ['fixed_time' => $data['fixed']] : [])
-          + (array_key_exists('warn', $data) ? ['warning' => $data['warn']] : []));
+          + (array_key_exists('warn', $data) ? ['warning' => $data['warn']] : [])
+          + (array_key_exists('conf', $data) ? ['confirmation' => $data['conf']] : []));
 
         $toast = match ($data['status'] ?? null) {
             'planned' => $activity->wasChanged('status') ? 'Added to the plan.' : null,
             'booked' => 'Marked as booked.',
-            default => null,
+            default => array_key_exists('day_id', $data) && $activity->wasChanged('day_id') ? 'Moved to day '.$activity->day()->first()->day_number.'.' : null,
         };
 
         return $toast ? back()->with('toast', $toast) : back();
+    }
+
+    /** What an activity actually cost. Money people only (Trip Admin or Treasurer), like stays. */
+    public function activityCost(Request $request, Activity $activity): RedirectResponse
+    {
+        TripAccess::for($activity->day->trip, $request->user())->abortUnless('money');
+        $data = $request->validate(['actual' => 'nullable|numeric|min:0|max:10000000']);
+        $activity->update(['actual_cost' => $data['actual'] ?? null]);
+
+        return back()->with('toast', 'Cost saved.');
     }
 
     public function destroyActivity(Request $request, Activity $activity): RedirectResponse

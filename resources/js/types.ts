@@ -54,6 +54,9 @@ export interface Item {
     fixed: string | null;
     warn: string | null;
     origin: 'user' | 'ai';
+    conf?: string | null;
+    hasActual?: boolean;
+    actual?: number | null;
 }
 
 export interface Day {

@@ -32,7 +32,7 @@ function Summary({ t, go }: { t: Trip; go: Go }) {
     const spent = t.money?.expenses.reduce((n, e) => n + e.amount, 0) ?? 0;
     return (
         <nav className="summaryline" aria-label="Trip at a glance">
-            <button type="button" onClick={() => go('plan', 'days', { filter: 'booked' })}>
+            <button type="button" onClick={() => go('plan', 'activities', { filter: 'booked' })}>
                 <b>
                     {booked}/{acts.length}
                 </b>{' '}

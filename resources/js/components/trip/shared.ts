@@ -33,6 +33,7 @@ export const SECTIONS: [Section, string][] = [
 export const VIEWS: Partial<Record<Section, [string, string][]>> = {
     plan: [
         ['days', 'Days'],
+        ['activities', 'Activities'],
         ['stays', 'Stays'],
         ['flights', 'Flights'],
     ],

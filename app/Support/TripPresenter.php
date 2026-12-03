@@ -105,6 +105,10 @@ class TripPresenter
                 'fixed' => $a->fixed_time,
                 'warn' => $a->warning,
                 'origin' => $a->origin,
+                // Booking details follow the same rules as stays: references for travelers, costs for money people.
+                'conf' => $personal ? $a->confirmation : null,
+                'hasActual' => $a->actual_cost !== null,
+                'actual' => $money && $a->actual_cost !== null ? (float) $a->actual_cost : null,
             ])->values()->all(),
         ])->values()->all();
 

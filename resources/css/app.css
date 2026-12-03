@@ -421,3 +421,13 @@ span.chip.payopt .linkish{white-space:nowrap}
 /* Where-to box: two lines tall so longer entries wrap (new trip and trip Settings) */
 .placebox{align-items:flex-start;min-height:84px}
 .placebox textarea{flex:1 1 100%;min-width:160px;border:0;box-shadow:none!important;background:transparent;resize:none;overflow:hidden;padding:4px 6px;min-height:56px;height:auto;line-height:1.5;font:inherit;color:inherit;outline:none}
+/* Plan > Activities */
+.actrow{padding:12px 0}.actrow+.actrow{border-top:1px solid var(--line)}
+.actmain{display:flex;align-items:flex-start;gap:12px}.actmain .dot{margin-top:7px}
+.dot.warn{background:var(--sun)}
+.actform{margin:10px 0 0 22px;display:flex;flex-direction:column;gap:10px;background:var(--raised);border-radius:16px;padding:14px}
+@media (max-width:560px){.actmain{flex-wrap:wrap}.actmain>.row{margin-left:22px}.actform{margin-left:0}}
+@media (max-width:560px){
+  .subnav{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}.subnav button{padding:8px 12px;white-space:nowrap;flex:none}
+  .actmain>.grow{flex:1 1 calc(100% - 24px)}
+}
