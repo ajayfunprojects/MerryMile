@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ADDON_LABEL, copy, ROLE_LABEL } from '../../lib/util';
 import type { Addon, RosterEntry, Trip } from '../../types';
 import { act, Av, Chip, MoreMenu, ToggleChip, useToast } from '../ui';
+import { InviteModal } from './header';
 import { VisaNote, VisaRow } from './visas';
 
 const ROLES = ['trip_admin', 'planner', 'adult_traveler', 'viewer'];
@@ -171,8 +172,21 @@ function Families({ t }: { t: Trip }) {
 export function TravelersTab({ trip: t }: { trip: Trip }) {
     const toast = useToast();
     const v = !t.can.personal;
+    const [inviting, setInviting] = useState(false);
     return (
         <div className="stack">
+            {t.can.admin && (
+                <div className="row between">
+                    <span className="muted sm">
+                        {t.travelers.length} {t.travelers.length === 1 ? 'traveler' : 'travelers'}
+                        {t.invites.length ? ` · ${t.invites.length} invited` : ''}
+                    </span>
+                    <button type="button" className="btn coral sm" onClick={() => setInviting(true)}>
+                        Invite people
+                    </button>
+                </div>
+            )}
+            {inviting && <InviteModal trip={t} onClose={() => setInviting(false)} />}
             {t.travelers.map((p) => (
                 <div key={p.id} className="card stack">
                     <div className="chead">

@@ -2,7 +2,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 import { Shell } from '../../components/layout';
 import { RouteMap } from '../../components/route-map';
-import { duringTrip, placesLabel } from '../../components/trip/shared';
+import { placesLabel } from '../../components/trip/shared';
 import { Avs, Chip, smallChip } from '../../components/ui';
 import { D, fd, nightsBetween, plural, tmin, todayIso, tshow } from '../../lib/util';
 import type { Day, Trip } from '../../types';
@@ -161,11 +161,6 @@ function BigCard({ t }: { t: Trip }) {
                     <Link className="btn" href={`/trips/${t.id}`}>
                         Open trip
                     </Link>
-                    {duringTrip(t) && (
-                        <Link className="btn ghost" href={`/trips/${t.id}?tab=today`}>
-                            Today view
-                        </Link>
-                    )}
                     <Link className="btn ghost" href={`/trips/${t.id}?tab=chat`}>
                         Group chat
                     </Link>

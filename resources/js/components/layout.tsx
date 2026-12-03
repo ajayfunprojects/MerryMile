@@ -42,8 +42,11 @@ function ThemeSync() {
     return null;
 }
 
-export function Shell({ children, active }: { children: ReactNode; active: 'trips' | 'travelers' | 'account' }) {
-    const { auth } = usePage<SharedProps>().props;
+/**
+ * The signed-in frame: a slim rail (Trips, People, You) on computers and a bottom bar on phones.
+ * Inside a trip, pass `tripNav`: on phones it replaces the bottom bar with the trip's sections.
+ */
+export function Shell({ children, active, tripNav }: { children: ReactNode; active: 'trips' | 'travelers' | 'account'; tripNav?: ReactNode }) {
     const nav = (v: 'trips' | 'travelers' | 'account', label: string) => (
         <Link className="nav" href={'/' + v} aria-current={active === v ? 'page' : undefined}>
             {Icons[v]}
@@ -54,31 +57,22 @@ export function Shell({ children, active }: { children: ReactNode; active: 'trip
         <ToastProvider>
             <ThemeSync />
             <FlashListener />
-            <div className="app">
+            <div className={'app' + (tripNav ? ' in-trip' : '')}>
                 <nav className="side" aria-label="Main">
-                    <Link className="logo" href="/trips" aria-label="Merrymile, go to dashboard">
+                    <Link className="logo" href="/trips" aria-label="Merrymile, go to your trips">
                         <Logo />
                         <span>
                             Merry<b>mile</b>
                         </span>
                     </Link>
-                    <div className="tag">Travel Together, Fun Together, Memories for a Lifetime</div>
                     <div className="navlinks">
                         {nav('trips', 'Trips')}
-                        {nav('travelers', 'Travelers')}
-                        {nav('account', 'Account')}
+                        {nav('travelers', 'People')}
+                        {nav('account', 'You')}
                     </div>
-                    {auth.user && (
-                        <div className="whoami">
-                            <span className="xs muted">Signed in as</span>
-                            <b className="sm">{auth.user.name}</b>
-                            <button type="button" className="btn ghost sm" onClick={() => router.post('/logout')}>
-                                Sign out
-                            </button>
-                        </div>
-                    )}
                 </nav>
                 {children}
+                {tripNav}
             </div>
         </ToastProvider>
     );

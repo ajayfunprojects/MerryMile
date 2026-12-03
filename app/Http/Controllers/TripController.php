@@ -82,7 +82,7 @@ class TripController extends Controller
             'trip' => TripPresenter::present($trip, $user),
             // Admins can add saved travelers (such as children without a login) to the trip.
             'roster' => $access->canAdmin() ? Roster::for($user)->map(fn ($t) => TripPresenter::rosterEntry($t, $user))->values() : [],
-            'tab' => $request->query('tab', 'itinerary'),
+            'tab' => $request->query('tab', 'overview'),
             'needs' => Samples::NEEDS,
         ]);
     }

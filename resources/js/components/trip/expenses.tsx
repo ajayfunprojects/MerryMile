@@ -4,6 +4,7 @@ import { copy, fd, todayIso } from '../../lib/util';
 import type { Money, PayOption, SharedProps, Trip } from '../../types';
 import { act, Field, MoreMenu, useToast } from '../ui';
 import { ExpenseImport } from './expense-import';
+import { Go } from './shared';
 
 type Expense = Money['expenses'][number];
 
@@ -208,7 +209,7 @@ function ExpenseRow({ e, onEdit }: { e: Expense; onEdit: () => void }) {
 }
 
 /** "Pay with…" for one payment: links that open the service, or details to copy (Zelle, Wise). */
-function PayWith({ options, to }: { options: PayOption[]; to: string }) {
+export function PayWith({ options, to }: { options: PayOption[]; to: string }) {
     const toast = useToast();
     const amount = '$' + options[0].amount;
     return (
@@ -413,9 +414,10 @@ function SettleUp({ t, m }: { t: Trip; m: Money }) {
 
 type Show = 'all' | 'mine' | 'paid';
 
-export function ExpensesTab({ trip: t }: { trip: Trip }) {
+export function ExpensesTab({ trip: t, view = 'expenses', go }: { trip: Trip; view?: 'expenses' | 'settle'; go?: Go }) {
     const m = t.money!;
-    const [form, setForm] = useState<null | 'new' | number>(null);
+    // "+ Add > Add an expense" arrives with ?add=expense and opens the form straight away.
+    const [form, setForm] = useState<null | 'new' | number>(() => (new URLSearchParams(window.location.search).get('add') === 'expense' && t.can.addExpense ? 'new' : null));
     const [show, setShow] = useState<Show>('all');
     const [importing, setImporting] = useState(false);
     const total = m.expenses.reduce((n, e) => n + e.amount, 0);
@@ -429,7 +431,12 @@ export function ExpensesTab({ trip: t }: { trip: Trip }) {
     // Follows the trip's settle-up default (by person or by family).
     const toSettle = m.settleBy === 'family' && m.families.some((f) => f.adults.length) ? m.familyTransfers.length : m.transfers.length;
     const pick = (k: Show) => setShow(show === k && k !== 'all' ? 'all' : k);
-    const toPayments = () => document.getElementById('settle-payments')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const toPayments = () => (go ? go('money', 'settle') : document.getElementById('settle-payments')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    if (view === 'settle') return <SettleUp t={t} m={m} />;
+    // Where the money went, by category, biggest first.
+    const byCat = CATS.map(([k, l]) => [k, l, m.expenses.filter((e) => e.category === k).reduce((n, e) => n + e.amount, 0)] as const)
+        .filter(([, , n]) => n > 0)
+        .sort((a, b) => b[2] - a[2]);
     return (
         <div className="layout">
             <div className="stack">
@@ -485,8 +492,33 @@ export function ExpensesTab({ trip: t }: { trip: Trip }) {
                     )}
                 </div>
             </div>
-            <aside>
-                <SettleUp t={t} m={m} />
+            <aside className="stack">
+                <div className="card stack">
+                    <h2>Your balance</h2>
+                    <div className="row between">
+                        <span className="muted">{!mine ? 'Not traveling' : mine.balance > 0 ? 'You get back' : mine.balance < 0 ? 'You owe' : 'You are settled'}</span>
+                        <b className={'bignum ' + (mine && mine.balance > 0 ? 'pos' : mine && mine.balance < 0 ? 'neg' : '')}>{mine ? usd(Math.abs(mine.balance)) : '—'}</b>
+                    </div>
+                    <button type="button" className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={toPayments}>
+                        See Settle up{toSettle ? ` · ${toSettle} open` : ''}
+                    </button>
+                </div>
+                {byCat.length > 0 && (
+                    <div className="card stack">
+                        <h2>Where it went</h2>
+                        {byCat.map(([k, l, n]) => (
+                            <div key={k} className="catline">
+                                <div className="row between sm">
+                                    <span>{l}</span>
+                                    <b>{usd(n)}</b>
+                                </div>
+                                <div className="bar" aria-hidden="true">
+                                    <i style={{ width: Math.max(3, Math.round((n / total) * 100)) + '%' }}></i>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
             </aside>
             {importing && <ExpenseImport t={t} onClose={() => setImporting(false)} />}
         </div>

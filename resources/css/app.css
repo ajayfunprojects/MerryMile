@@ -333,3 +333,54 @@ h1,h2,h3,.logo span,.stat b,.dbadge b,.balamt b{font-family:var(--font-head);let
 .payopt{text-decoration:none;gap:6px}.payopt .linkish{text-decoration:none;font-weight:700}
 span.chip.payopt{flex-wrap:wrap;border-radius:14px;padding:6px 12px;row-gap:2px;max-width:100%}
 span.chip.payopt .linkish{white-space:nowrap}
+
+/* ---------- Two-level navigation (Trips · People · You, then the trip's own sections) ---------- */
+/* Computers: a slim rail of icons with labels underneath. */
+@media (min-width:861px){
+  .app{grid-template-columns:92px minmax(0,1fr)}
+  .side{align-items:center;padding:14px 8px;gap:14px}
+  .side .logo span{display:none}
+  .navlinks .nav{flex-direction:column;gap:4px;font-size:12px;padding:10px 6px;border-radius:18px;width:72px;justify-content:center;text-align:center}
+  .tripnav{display:none}
+}
+.tabs.sections .tab[aria-current=page]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(20,33,43,.18)}
+.subnav{align-self:flex-start}
+.subbadge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--coral);color:var(--on-coral);font:700 11px var(--font)}
+.avbtn{border:0;background:none;padding:0;cursor:pointer;border-radius:999px;color:inherit}.avbtn:hover{opacity:.85}
+/* Phones, inside a trip: the bottom bar shows the trip's sections instead. */
+@media (max-width:860px){
+  .app.in-trip .navlinks{display:none}
+  .app.in-trip .tabs.sections{display:none}
+  .tripnav{position:fixed;left:0;right:0;bottom:0;z-index:15;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 24px -16px rgba(20,33,43,.3)}
+  .tripnav .nav{flex-direction:column;gap:3px;font-size:11px;padding:6px 2px;min-height:54px;border-radius:16px;justify-content:center}
+}
+@media print{.tripnav,.addmenu{display:none!important}}
+
+/* ---------- One "+ Add" button ---------- */
+.addmenu{position:fixed;right:24px;bottom:24px;z-index:16;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.fab{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;background:var(--coral);color:var(--on-coral);font:700 15px var(--font);padding:0 22px 0 18px;min-height:54px;cursor:pointer;box-shadow:0 12px 28px -10px color-mix(in srgb,var(--coral) 70%,transparent)}
+.fab svg{transition:transform .15s}.fab:hover{filter:brightness(1.05)}
+.addlist{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:8px;display:flex;flex-direction:column;min-width:260px;box-shadow:0 20px 40px -12px rgba(20,33,43,.35)}
+.addlist button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;padding:12px 14px;border-radius:14px;cursor:pointer}
+.addlist button:hover,.addlist button:focus-visible{background:var(--raised)}
+@media (max-width:860px){.addmenu{right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px))}.fab{padding:0 18px 0 14px;min-height:50px}}
+
+/* ---------- Overview ---------- */
+.summaryline{display:flex;flex-wrap:wrap;gap:8px}
+.summaryline button{border:1px solid var(--line);background:var(--surface);color:var(--muted);font:500 14px var(--font);padding:8px 14px;border-radius:999px;cursor:pointer}
+.summaryline button b{color:var(--ink);font-family:var(--font-head)}.summaryline button:hover{border-color:var(--brand);color:var(--ink)}
+.ovgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:1100px){.ovgrid{grid-template-columns:minmax(0,1fr)}}
+.todo{display:flex;align-items:center;gap:12px;padding:11px 0}.todo+.todo{border-top:1px solid var(--line)}
+.check{width:22px;height:22px;flex:none;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font:800 12px var(--font)}
+.check.done{background:var(--ok);border-color:var(--ok);color:var(--surface)}
+.dot{width:10px;height:10px;flex:none;border-radius:50%;background:var(--muted)}
+.dot.booked{background:var(--ok)}.dot.planned{background:var(--brand)}.dot.suggested{background:none;border:2px solid var(--coral)}
+.tonight{background:var(--raised);border-radius:14px;padding:10px 14px;font-size:14px}
+.chatpeek{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.eyebrow{font:700 12px var(--font);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.bigline{font-size:26px;line-height:1.2}
+.bignum{font:700 24px var(--font-head)}
+.catline{display:flex;flex-direction:column;gap:6px}
+.card>.row.between:first-child{flex-wrap:nowrap;align-items:baseline}.card>.row.between:first-child>h2{min-width:0}.card>.row.between:first-child>.linkish,.card>.row.between:first-child>span{flex:none}
+@media (max-width:860px){.app.in-trip>.side{display:none}}

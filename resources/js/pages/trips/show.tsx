@@ -1,32 +1,36 @@
 import { Head, router } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { Fragment, ReactElement, useEffect, useState } from 'react';
 import { Shell } from '../../components/layout';
+import { AddMenu } from '../../components/trip/add-menu';
 import { ChatTab } from '../../components/trip/chat';
 import { ExpensesTab } from '../../components/trip/expenses';
-import { TripHeader } from '../../components/trip/header';
+import { TripHeader, TripNavBar } from '../../components/trip/header';
 import { ItineraryTab } from '../../components/trip/itinerary';
-import { scrollToDay, tripTabs } from '../../components/trip/shared';
+import { OverviewTab } from '../../components/trip/overview';
+import { Go, resolveTab, scrollToDay, Section, VIEWS } from '../../components/trip/shared';
 import { StaysTab } from '../../components/trip/stays';
-import { TodayTab } from '../../components/trip/today';
 import { TravelTab } from '../../components/trip/travel';
 import { TravelersTab } from '../../components/trip/travelers';
 import type { Trip } from '../../types';
 
 export default function ShowTrip({ trip, tab: initialTab }: { trip: Trip; tab: string }) {
-    const [tab, setTabState] = useState(() => {
-        // Visas now live on each traveler's card, so old links to the Visas tab open Travelers.
-        const want = initialTab === 'visas' ? 'travelers' : initialTab;
-        return tripTabs(trip).some(([k]) => k === want) ? want : 'itinerary';
-    });
-    const setTab = (k: string) => {
-        setTabState(k);
+    const [at, setAt] = useState(() => resolveTab(trip, initialTab, new URLSearchParams(window.location.search).get('view')));
+
+    /** Open a section (and sub-view). Old tab names work too. `extra` adds e.g. ?filter=todo or ?add=expense. */
+    const go: Go = (tab, view, extra = {}) => {
+        const next = resolveTab(trip, tab, view);
+        setAt(next);
         const url = new URL(window.location.href);
-        url.searchParams.set('tab', k);
+        url.search = '';
+        url.searchParams.set('tab', next.section);
+        if (next.view) url.searchParams.set('view', next.view);
+        Object.entries(extra).forEach(([k, v]) => url.searchParams.set(k, v));
         url.hash = '';
         window.history.replaceState(window.history.state, '', url.toString());
+        window.scrollTo({ top: 0 });
     };
 
-    // Deep links such as /trips/1?tab=itinerary#day-4
+    // Deep links such as /trips/1?tab=plan#day-4
     useEffect(() => {
         const m = window.location.hash.match(/^#day-(\d+)$/);
         if (m) scrollToDay(+m[1]);
@@ -34,30 +38,51 @@ export default function ShowTrip({ trip, tab: initialTab }: { trip: Trip; tab: s
 
     // Keep the chat fresh while it is open.
     useEffect(() => {
-        if (tab !== 'chat') return;
+        if (at.section !== 'chat') return;
         const t = window.setInterval(() => {
             if (document.visibilityState === 'visible') router.reload({ only: ['trip'] });
         }, 5000);
         return () => window.clearInterval(t);
-    }, [tab]);
+    }, [at.section]);
 
-    const body = {
-        itinerary: <ItineraryTab trip={trip} />,
-        travel: <TravelTab trip={trip} />,
-        stays: <StaysTab trip={trip} />,
-        expenses: trip.money ? <ExpensesTab trip={trip} /> : null,
-        chat: <ChatTab trip={trip} goTab={setTab} />,
-        travelers: <TravelersTab trip={trip} />,
-        today: <TodayTab trip={trip} goTab={setTab} />,
-    }[tab];
+    const views: Record<Section, Record<string, ReactElement | null>> = {
+        overview: { '': <OverviewTab trip={trip} go={go} /> },
+        plan: { days: <ItineraryTab trip={trip} />, stays: <StaysTab trip={trip} />, flights: <TravelTab trip={trip} /> },
+        money: { expenses: trip.money ? <ExpensesTab trip={trip} view="expenses" go={go} /> : null, settle: trip.money ? <ExpensesTab trip={trip} view="settle" go={go} /> : null },
+        chat: { '': <ChatTab trip={trip} goTab={(k) => go(k)} /> },
+        people: { '': <TravelersTab trip={trip} /> },
+    };
+    const sub = VIEWS[at.section];
 
     return (
-        <Shell active="trips">
+        <Shell active="trips" tripNav={<TripNavBar trip={trip} section={at.section} go={go} />}>
             <Head title={trip.name} />
             <main className="stack">
-                <TripHeader trip={trip} tab={tab} setTab={setTab} />
-                {body}
+                <TripHeader trip={trip} section={at.section} go={go} />
+                {sub && (
+                    <nav className="seg subnav" aria-label={at.section === 'plan' ? 'Plan views' : 'Money views'}>
+                        {sub.map(([k, l]) => (
+                            <button key={k} type="button" aria-pressed={at.view === k} onClick={() => go(at.section, k)}>
+                                {l}
+                                {badge(trip, at.section, k) > 0 && <span className="subbadge">{badge(trip, at.section, k)}</span>}
+                            </button>
+                        ))}
+                    </nav>
+                )}
+                <Fragment key={at.section + ':' + at.view}>{views[at.section][at.view]}</Fragment>
+                <AddMenu trip={trip} go={go} />
             </main>
         </Shell>
     );
+}
+
+/** Small counts on sub-tabs: stays not booked, travelers without an arrival flight, payments still open. */
+function badge(t: Trip, section: Section, view: string): number {
+    if (section === 'plan' && view === 'stays') return t.stays.filter((s) => s.status !== 'booked').length;
+    if (section === 'plan' && view === 'flights') return t.can.personal ? t.travelers.filter((p) => !p.isMinor && !p.flights?.arr).length : 0;
+    if (section === 'money' && view === 'settle' && t.money) {
+        const byFamily = t.money.settleBy === 'family' && t.money.families.some((f) => f.adults.length);
+        return byFamily ? t.money.familyTransfers.length : t.money.transfers.length;
+    }
+    return 0;
 }

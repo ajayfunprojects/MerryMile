@@ -20,23 +20,65 @@ export function groupInterests(t: Trip): [string, { trip: number; who: string[] 
 
 export const covered = (t: Trip, i: string) => t.days.some((d) => d.items.some((x) => x.interest === i && x.status !== 'dismissed'));
 
-export const TABS: [string, string][] = [
-    ['itinerary', 'Itinerary'],
-    ['travel', 'Getting there'],
-    ['stays', 'Stays'],
-    ['expenses', 'Expenses'],
+/** The trip's sections. Plan and Money have sub-views; Viewers have no Money. */
+export type Section = 'overview' | 'plan' | 'money' | 'chat' | 'people';
+export const SECTIONS: [Section, string][] = [
+    ['overview', 'Overview'],
+    ['plan', 'Plan'],
+    ['money', 'Money'],
     ['chat', 'Chat'],
-    ['travelers', 'Travelers'],
-    ['today', 'Today'],
+    ['people', 'People'],
 ];
-
-/** The Today tab only shows while the trip is happening. */
-export const duringTrip = (t: Trip) => {
-    const today = todayIso();
-    return today >= t.start && today <= t.end;
+export const VIEWS: Partial<Record<Section, [string, string][]>> = {
+    plan: [
+        ['days', 'Days'],
+        ['stays', 'Stays'],
+        ['flights', 'Flights'],
+    ],
+    money: [
+        ['expenses', 'Expenses'],
+        ['settle', 'Settle up'],
+    ],
 };
 
-export const tripTabs = (t: Trip) => TABS.filter(([k]) => (k !== 'today' || duringTrip(t)) && (k !== 'expenses' || !!t.money));
+/** Opens a section (and sub-view); `extra` adds query values such as filter=todo or add=expense. */
+export type Go = (tab: string, view?: string, extra?: Record<string, string>) => void;
+
+export const tripSections = (t: Trip) => SECTIONS.filter(([k]) => k !== 'money' || !!t.money);
+
+/**
+ * Where a link lands. Old tab names keep working (bookmarks, emails, the dashboard):
+ * itinerary → Plan › Days, travel → Plan › Flights, stays → Plan › Stays, expenses → Money,
+ * travelers and visas → People, today → Overview.
+ */
+export function resolveTab(t: Trip, tab?: string | null, view?: string | null): { section: Section; view: string } {
+    const legacy: Record<string, [Section, string]> = {
+        itinerary: ['plan', 'days'],
+        travel: ['plan', 'flights'],
+        stays: ['plan', 'stays'],
+        expenses: ['money', 'expenses'],
+        settle: ['money', 'settle'],
+        travelers: ['people', ''],
+        visas: ['people', ''],
+        today: ['overview', ''],
+    };
+    const [asked, legacyView] = legacy[tab ?? ''] ?? [(tab || 'overview') as Section, ''];
+    const section = tripSections(t).some(([k]) => k === asked) ? asked : 'overview';
+    const views = VIEWS[section];
+    const want = view || legacyView;
+    return { section, view: views ? (views.some(([k]) => k === want) ? want : views[0][0]) : '' };
+}
+
+/** Before, during or after the trip (or archived). The Overview changes with it. */
+export type Stage = 'planning' | 'during' | 'ended' | 'archived';
+export function tripStage(t: Trip): Stage {
+    if (t.archived) return 'archived';
+    const today = todayIso();
+    return today < t.start ? 'planning' : today <= t.end ? 'during' : 'ended';
+}
+
+/** Is the trip happening today? */
+export const duringTrip = (t: Trip) => tripStage(t) === 'during';
 
 /** "India: Assam", "India: Meghalaya" → "Assam and Meghalaya, India". Countries without a region stay as they are. */
 export function placesLabel(dests: string[]) {
