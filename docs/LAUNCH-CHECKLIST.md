@@ -32,8 +32,9 @@ Last updated: 2026-12-03
 
 ## 3. Check on the live site after deploys
 
-- [ ] "Compare and book" on an unbooked stay opens the partner site. If it errors, the
-  `booking_clicks` migration didn't run.
+- [x] "Compare and book" on an unbooked stay opens the partner site (checked live 2026-12-03: opens a
+  Booking.com search with the city, dates and guest count; earns nothing until `STAY22_AID` is set).
+- [ ] After `STAY22_AID` is added: check again that the four Stay22 buttons appear and open Stay22.
 
 ## 4. Recommended features, not yet requested
 
