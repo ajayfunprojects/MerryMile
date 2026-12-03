@@ -7,7 +7,14 @@ import { MAX_NIGHTS, WhereWhen } from './types';
 export function PlaceInput({ places, onChange, label = 'Where do you want to go?', max = 8 }: { places: string[]; onChange: (p: string[]) => void; label?: string; max?: number }) {
     const [text, setText] = useState('');
     const [active, setActive] = useState(0);
-    const box = useRef<HTMLInputElement>(null);
+    const box = useRef<HTMLTextAreaElement>(null);
+    // Grow with the text so nothing scrolls out of sight (two lines at least).
+    useEffect(() => {
+        const el = box.current;
+        if (!el) return;
+        el.style.height = 'auto';
+        el.style.height = el.scrollHeight + 'px';
+    }, [text]);
     const q = text.trim().toLowerCase();
     const sugg =
         q.length >= 2
@@ -34,8 +41,10 @@ export function PlaceInput({ places, onChange, label = 'Where do you want to go?
                         </button>
                     </span>
                 ))}
-                <input
+                {/* A two-line box so longer place names wrap and stay readable; Enter still adds a place. */}
+                <textarea
                     ref={box}
+                    rows={2}
                     id="w-places"
                     role="combobox"
                     aria-expanded={sugg.length > 0}
@@ -44,8 +53,9 @@ export function PlaceInput({ places, onChange, label = 'Where do you want to go?
                     value={text}
                     placeholder={places.length ? 'Add another' : 'A country, region or city, e.g. Japan, Tuscany, Kyoto'}
                     onChange={(e) => {
-                        if (e.target.value.endsWith(',')) add(e.target.value);
-                        else setText(e.target.value);
+                        const v = e.target.value.replace(/\n/g, ' ');
+                        if (v.endsWith(',')) add(v);
+                        else setText(v);
                     }}
                     onKeyDown={(e) => {
                         if (e.key === 'Enter') {
