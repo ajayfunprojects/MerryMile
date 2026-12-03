@@ -28,7 +28,7 @@ Last updated: 2026-12-03
 
 ## 2. Built, waiting for "deploy"
 
-- [ ] Privacy Policy and Terms pages, and the agreement line on the sign-up page.
+- Nothing waiting. (Privacy Policy and Terms went live on 2026-12-03, still with placeholders: see section 1.)
 
 ## 3. Check on the live site after deploys
 
