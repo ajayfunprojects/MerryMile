@@ -16,7 +16,8 @@ Merrymile is a group trip planner for friends and family. It is the Laravel vers
 - **Privacy:** passport numbers and medical notes are encrypted (AES-256-GCM). Trip Admins
   never see passport numbers. Every passport reveal and medical view is logged, and the
   traveler can see who looked.
-- **Shared expenses:** anyone on the trip logs what they paid for the group; a child's share goes to
+- **Shared expenses:** anyone on the trip logs what they paid for the group (item, category and notes),
+  or imports them from an Excel or CSV file in their own layout; a child's share goes to
   their adult. **Settle up** shows what each person paid, their share and balance, and the fewest
   payments to square up, with Mark as paid and a printable summary. Group people into **families**
   (Travelers tab) to settle up family to family instead.
@@ -140,7 +141,7 @@ npm run build        # or: npm run dev, alongside php artisan serve
 php artisan serve
 ```
 
-Tests (92 feature and unit tests covering every role's permissions, privacy rules, invites,
+Tests (97 feature and unit tests covering every role's permissions, privacy rules, invites,
 chat, exports, the AI planner and shared expenses):
 
 ```bash

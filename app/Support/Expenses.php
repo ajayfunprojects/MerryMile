@@ -2,9 +2,12 @@
 
 namespace App\Support;
 
+use App\Models\Expense;
 use App\Models\Traveler;
 use App\Models\Trip;
+use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Shared expenses and settling up (dev plan 4f). All money here is in whole cents (int)
@@ -70,6 +73,39 @@ class Expenses
         }
 
         return $out;
+    }
+
+    /**
+     * Save a new expense (or replace an existing one) with its shares. $data comes from the
+     * expense form or a spreadsheet row: title, category, cents, spent_on, paid_by, split_type,
+     * split (traveler id => cents) and an optional note. Each share is charged to the right adult.
+     */
+    public static function record(Trip $trip, array $data, User $by, ?Expense $expense = null): Expense
+    {
+        $fields = [
+            'paid_by_traveler_id' => $data['paid_by'],
+            'title' => $data['title'],
+            'category' => $data['category'],
+            'amount' => self::dollars($data['cents']),
+            'spent_on' => $data['spent_on'],
+            'split_type' => $data['split_type'],
+            'note' => ($data['note'] ?? null) ?: null,
+        ];
+        $billing = self::billing($trip);
+
+        return DB::transaction(function () use ($trip, $expense, $fields, $data, $billing, $by) {
+            if ($expense) {
+                $expense->update($fields);
+                $expense->shares()->delete();
+            } else {
+                $expense = $trip->expenses()->create($fields + ['created_by_user_id' => $by->id]);
+            }
+            foreach ($data['split'] as $tid => $cents) {
+                $expense->shares()->create(['traveler_id' => $tid, 'charged_to_traveler_id' => $billing[$tid] ?? $tid, 'amount' => self::dollars($cents)]);
+            }
+
+            return $expense;
+        });
     }
 
     /** @return int[] adult traveler ids on the trip (the people who can pay, owe and join a family) */

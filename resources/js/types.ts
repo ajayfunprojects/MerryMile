@@ -165,7 +165,7 @@ export interface Money {
     expenses: {
         id: number;
         title: string;
-        category: 'food' | 'transport' | 'stay' | 'activity' | 'other';
+        category: 'flights' | 'stay' | 'food' | 'transport' | 'activities' | 'shopping' | 'fees' | 'tips' | 'other';
         amount: number;
         date: string;
         paidBy: number;

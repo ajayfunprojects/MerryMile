@@ -32,7 +32,10 @@ Product spec: the "Travel Planner: Initial Dev Plan" doc. UI reference: the "Mer
   `app/Support/Expenses.php` and works in whole cents so splits always add up; a minor's share is
   charged to an adult on the trip. Families (`trip_families`, adults only; children follow the adult
   they are billed to) combine balances and settle through a lead adult. Expense rules are in
-  `TripAccess` and tested in `ExpensesTest.php`.
+  `TripAccess` and tested in `ExpensesTest.php`. Every expense has an item (title) and a category from
+  `Expense::CATEGORIES` (notes optional). Spreadsheet import (`ExpenseImport`, `SpreadsheetReader`: .xlsx
+  read with PHP's zip and XML, no extra package) checks every row before saving; non-admins may import
+  only expenses they paid (`ExpenseImportTest.php`).
 - Keep the prototype's look: reuse classes from `resources/css/app.css` rather than adding a CSS framework.
   Fonts: Geist for text (`--font`) and Space Grotesk for headings and big numbers (`--font-head`),
   both from Google Fonts in `resources/views/app.blade.php`.

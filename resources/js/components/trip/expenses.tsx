@@ -3,15 +3,21 @@ import { useState } from 'react';
 import { fd, todayIso } from '../../lib/util';
 import type { Money, SharedProps, Trip } from '../../types';
 import { act, Field, MoreMenu } from '../ui';
+import { ExpenseImport } from './expense-import';
 
 type Expense = Money['expenses'][number];
 
-const CATS: [Expense['category'], string][] = [
-    ['food', 'Food'],
-    ['transport', 'Transport'],
-    ['stay', 'Stay'],
-    ['activity', 'Activity'],
-    ['other', 'Other'],
+/** Expense categories: key, label, and the short tag shown on each row. Same list as Expense::CATEGORIES. */
+export const CATS: [Expense['category'], string, string][] = [
+    ['flights', 'Flights', 'FL'],
+    ['stay', 'Stay', 'ST'],
+    ['food', 'Food & drinks', 'FD'],
+    ['transport', 'Local transport', 'TR'],
+    ['activities', 'Activities & tickets', 'AC'],
+    ['shopping', 'Shopping', 'SH'],
+    ['fees', 'Fees & visas', 'FE'],
+    ['tips', 'Tips', 'TP'],
+    ['other', 'Other', 'OT'],
 ];
 
 /** Cents → "$1,234.50". */
@@ -32,7 +38,8 @@ function ExpenseForm({ t, m, edit, onClose }: { t: Trip; m: Money; edit?: Expens
     const [f, setF] = useState({
         title: edit?.title ?? '',
         amount: edit ? (edit.amount / 100).toFixed(2) : '',
-        category: edit?.category ?? ('food' as Expense['category']),
+        category: (edit?.category ?? '') as Expense['category'] | '', // must be picked: no silent default
+        note: edit?.note ?? '',
         spent_on: edit?.date ?? defaultDate,
         paid_by: edit?.paidBy ?? m.me ?? m.adults[0]?.id ?? 0,
         split_type: edit?.split ?? ('equal' as 'equal' | 'exact'),
@@ -47,6 +54,7 @@ function ExpenseForm({ t, m, edit, onClose }: { t: Trip; m: Money; edit?: Expens
     const toggle = (id: number) => setF({ ...f, travelers: f.travelers.includes(id) ? f.travelers.filter((x) => x !== id) : [...f.travelers, id] });
     const err = (k: string) => (errors as Record<string, string> | undefined)?.[k];
 
+    const missing = [!f.title.trim() && 'an item', !f.category && 'a category', cents <= 0 && 'an amount'].filter((x): x is string => !!x);
     const save = () => {
         setBusy(true);
         const body = { ...f, travelers: picked.map((p) => p.id), shares: f.split_type === 'exact' ? f.shares : undefined };
@@ -57,7 +65,7 @@ function ExpenseForm({ t, m, edit, onClose }: { t: Trip; m: Money; edit?: Expens
         <div className="card stack">
             <h3>{edit ? 'Edit expense' : 'Add an expense'}</h3>
             <div className="g2">
-                <Field id="ex-title" label="What was it for?" error={err('title')}>
+                <Field id="ex-title" label="Item: what was it for?" error={err('title')}>
                     <input id="ex-title" value={f.title} placeholder="e.g. Dinner at the river cafe" onChange={(e) => setF({ ...f, title: e.target.value })} autoFocus />
                 </Field>
                 <Field id="ex-amount" label="Amount, USD" error={err('amount')}>
@@ -89,14 +97,18 @@ function ExpenseForm({ t, m, edit, onClose }: { t: Trip; m: Money; edit?: Expens
             </div>
             <div className="fld">
                 <label>Category</label>
-                <div className="wrap">
+                <div className="wrap" role="group" aria-label="Category">
                     {CATS.map(([k, l]) => (
                         <button key={k} type="button" className="chip" aria-pressed={f.category === k} onClick={() => setF({ ...f, category: k })}>
                             {l}
                         </button>
                     ))}
                 </div>
+                {err('category') && <div className="err">{err('category')}</div>}
             </div>
+            <Field id="ex-note" label="Notes (optional)" error={err('note')}>
+                <textarea id="ex-note" rows={2} maxLength={500} value={f.note} placeholder="e.g. Paid in cash at check-in; includes breakfast" onChange={(e) => setF({ ...f, note: e.target.value })} />
+            </Field>
             <div className="fld">
                 <div className="row between">
                     <label>Who does it cover?</label>
@@ -153,31 +165,33 @@ function ExpenseForm({ t, m, edit, onClose }: { t: Trip; m: Money; edit?: Expens
                 {(err('travelers') || err('shares')) && <div className="err">{err('travelers') || err('shares')}</div>}
             </div>
             <div className="row">
-                <button className="btn" disabled={busy || !f.title.trim() || cents <= 0 || !picked.length || (f.split_type === 'exact' && exactSum !== cents)} onClick={save}>
+                <button className="btn" disabled={busy || !f.title.trim() || !f.category || cents <= 0 || !picked.length || (f.split_type === 'exact' && exactSum !== cents)} onClick={save}>
                     {edit ? 'Save' : 'Add expense'}
                 </button>
                 <button className="btn ghost" onClick={onClose}>
                     Cancel
                 </button>
+                {missing.length > 0 && <span className="xs muted">Add {missing.length > 1 ? missing.slice(0, -1).join(', ') + ' and ' + missing[missing.length - 1] : missing[0]}.</span>}
             </div>
         </div>
     );
 }
 
 function ExpenseRow({ e, onEdit }: { e: Expense; onEdit: () => void }) {
-    const cat = CATS.find(([k]) => k === e.category)?.[1] ?? 'Other';
+    const [, cat, tag] = CATS.find(([k]) => k === e.category) ?? CATS[CATS.length - 1];
     const who = e.shares.length;
     return (
         <div className="exrow">
-            <span className={'excat ' + e.category} aria-hidden="true">
-                {cat[0]}
+            <span className={'excat ' + e.category} title={cat} aria-hidden="true">
+                {tag}
             </span>
             <div className="grow" style={{ minWidth: 0 }}>
                 <b>{e.title}</b>
                 <div className="xs muted">
-                    {e.paidByName} paid · {fd(e.date, { month: 'short', day: 'numeric' })} · {e.split === 'exact' ? 'exact amounts for ' : 'split '}
+                    {cat} · {e.paidByName} paid · {fd(e.date, { month: 'short', day: 'numeric' })} · {e.split === 'exact' ? 'exact amounts for ' : 'split '}
                     {who === 1 ? e.shares[0].name : e.split === 'exact' ? who + ' people' : who + ' ways'}
                 </div>
+                {e.note && <div className="xs exnote">{e.note}</div>}
             </div>
             <b className="examt">{usd(e.amount)}</b>
             {e.canManage && (
@@ -356,6 +370,7 @@ export function ExpensesTab({ trip: t }: { trip: Trip }) {
     const m = t.money!;
     const [form, setForm] = useState<null | 'new' | number>(null);
     const [show, setShow] = useState<Show>('all');
+    const [importing, setImporting] = useState(false);
     const total = m.expenses.reduce((n, e) => n + e.amount, 0);
     const mine = m.balances.find((b) => b.id === m.me);
     const paidByMe = m.expenses.filter((e) => e.paidBy === m.me);
@@ -395,9 +410,14 @@ export function ExpensesTab({ trip: t }: { trip: Trip }) {
                     <ExpenseForm key={editing?.id ?? 'new'} t={t} m={m} edit={editing} onClose={() => setForm(null)} />
                 ) : (
                     canAdd && (
-                        <button className="btn coral" style={{ alignSelf: 'flex-start' }} onClick={() => setForm('new')}>
-                            + Add expense
-                        </button>
+                        <div className="row">
+                            <button className="btn coral" onClick={() => setForm('new')}>
+                                + Add expense
+                            </button>
+                            <button className="btn ghost" onClick={() => setImporting(true)}>
+                                Import from Excel or CSV
+                            </button>
+                        </div>
                     )
                 )}
                 {show !== 'all' && (
@@ -421,6 +441,7 @@ export function ExpensesTab({ trip: t }: { trip: Trip }) {
             <aside>
                 <SettleUp t={t} m={m} />
             </aside>
+            {importing && <ExpenseImport t={t} onClose={() => setImporting(false)} />}
         </div>
     );
 }

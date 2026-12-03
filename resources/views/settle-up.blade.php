@@ -73,21 +73,22 @@
 
     <h2>Expenses</h2>
     <table>
-        <thead><tr><th>Date</th><th>Expense</th><th>Paid by</th><th>Split between</th><th class="n">Amount</th></tr></thead>
+        <thead><tr><th>Date</th><th>Item</th><th>Category</th><th>Paid by</th><th>Split between</th><th class="n">Amount</th></tr></thead>
         <tbody>
         @forelse ($m['expenses'] as $e)
             <tr>
                 <td>{{ \Illuminate\Support\Carbon::parse($e['date'])->format('M j') }}</td>
-                <td>{{ $e['title'] }}</td>
+                <td>{{ $e['title'] }}@if ($e['note'])<div class="muted">{{ $e['note'] }}</div>@endif</td>
+                <td>{{ \App\Models\Expense::CATEGORIES[$e['category']] ?? 'Other' }}</td>
                 <td>{{ $e['paidByName'] }}</td>
                 <td class="muted">{{ collect($e['shares'])->map(fn ($s) => $s['name'].($e['split'] === 'exact' ? ' '.$usd($s['amount']) : ''))->implode(', ') }}</td>
                 <td class="n">{{ $usd($e['amount']) }}</td>
             </tr>
         @empty
-            <tr><td colspan="5" class="muted">No expenses yet.</td></tr>
+            <tr><td colspan="6" class="muted">No expenses yet.</td></tr>
         @endforelse
         </tbody>
-        <tfoot><tr><th colspan="4">Total</th><th class="n">{{ $usd(collect($m['expenses'])->sum('amount')) }}</th></tr></tfoot>
+        <tfoot><tr><th colspan="5">Total</th><th class="n">{{ $usd(collect($m['expenses'])->sum('amount')) }}</th></tr></tfoot>
     </table>
 </body>
 </html>

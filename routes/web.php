@@ -4,6 +4,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\ExpenseImportController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\FamilyController;
 use App\Http\Controllers\FlightStatusController;
@@ -87,6 +88,8 @@ Route::middleware('auth')->group(function () {
     // Members, roles, invites
     // Shared expenses and settling up (dev plan 4f)
     Route::post('/trips/{trip}/expenses', [ExpenseController::class, 'store'])->middleware('throttle:60,1');
+    Route::post('/trips/{trip}/expenses/read-file', [ExpenseImportController::class, 'read'])->middleware('throttle:20,1');
+    Route::post('/trips/{trip}/expenses/import', [ExpenseImportController::class, 'import'])->middleware('throttle:30,1');
     Route::put('/expenses/{expense}', [ExpenseController::class, 'update']);
     Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy']);
     Route::post('/trips/{trip}/settlements', [ExpenseController::class, 'pay']);

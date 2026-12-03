@@ -22,10 +22,7 @@ class ExpenseController extends Controller
     {
         $access = TripAccess::for($trip, $request->user())->abortUnless('add-expense');
         $data = $this->validated($request, $trip, $access);
-        DB::transaction(function () use ($trip, $data, $request, &$expense) {
-            $expense = $trip->expenses()->create($this->fields($data) + ['created_by_user_id' => $request->user()->id]);
-            $this->saveShares($trip, $expense, $data);
-        });
+        $expense = Expenses::record($trip, $data, $request->user());
         AuditLog::record('expense.created', $request->user(), $expense, $trip->id, ['amount' => $expense->amount]);
 
         return back()->with('toast', 'Expense added.');
@@ -37,11 +34,7 @@ class ExpenseController extends Controller
         $access = TripAccess::for($trip, $request->user());
         abort_unless($access->canManageExpense($expense), 403, 'You can only change expenses you added or paid.');
         $data = $this->validated($request, $trip, $access);
-        DB::transaction(function () use ($trip, $expense, $data) {
-            $expense->update($this->fields($data));
-            $expense->shares()->delete();
-            $this->saveShares($trip, $expense, $data);
-        });
+        Expenses::record($trip, $data, $request->user(), $expense);
         AuditLog::record('expense.updated', $request->user(), $expense, $trip->id, ['amount' => $expense->amount]);
 
         return back()->with('toast', 'Expense updated.');
@@ -113,9 +106,9 @@ class ExpenseController extends Controller
     {
         $onTrip = $trip->tripTravelers()->pluck('traveler_id')->all();
         $data = $request->validate([
-            'title' => 'required|string|max:160',
+            'title' => 'required|string|max:160', // the item: what it was for
             'amount' => 'required|numeric|min:0.01|max:10000000',
-            'category' => ['required', Rule::in(Expense::CATEGORIES)],
+            'category' => ['required', Rule::in(array_keys(Expense::CATEGORIES))],
             'spent_on' => 'required|date',
             'paid_by' => 'nullable|integer',
             'split_type' => ['required', Rule::in(['equal', 'exact'])],
@@ -124,7 +117,7 @@ class ExpenseController extends Controller
             'shares' => 'required_if:split_type,exact|array',
             'shares.*' => 'numeric|min:0|max:10000000',
             'note' => 'nullable|string|max:500',
-        ], ['travelers.required' => 'Choose who this expense covers.', 'travelers.*.in' => 'Everyone in the split must be on this trip.']);
+        ], ['title.required' => 'Say what the expense was for.', 'category.required' => 'Pick a category.', 'travelers.required' => 'Choose who this expense covers.', 'travelers.*.in' => 'Everyone in the split must be on this trip.']);
 
         // Who paid: yourself, unless you are the Treasurer or an Admin recording it for someone else.
         $self = $access->selfTravelerId();
@@ -156,30 +149,5 @@ class ExpenseController extends Controller
         }
 
         return $data;
-    }
-
-    private function fields(array $data): array
-    {
-        return [
-            'paid_by_traveler_id' => $data['paid_by'],
-            'title' => $data['title'],
-            'category' => $data['category'],
-            'amount' => Expenses::dollars($data['cents']),
-            'spent_on' => $data['spent_on'],
-            'split_type' => $data['split_type'],
-            'note' => $data['note'] ?? null,
-        ];
-    }
-
-    private function saveShares(Trip $trip, Expense $expense, array $data): void
-    {
-        $billing = Expenses::billing($trip);
-        foreach ($data['split'] as $tid => $cents) {
-            $expense->shares()->create([
-                'traveler_id' => $tid,
-                'charged_to_traveler_id' => $billing[$tid] ?? $tid,
-                'amount' => Expenses::dollars($cents),
-            ]);
-        }
     }
 }

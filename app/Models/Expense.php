@@ -8,7 +8,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Expense extends Model
 {
-    public const CATEGORIES = ['food', 'transport', 'stay', 'activity', 'other'];
+    /** What an expense was for. Keys are stored; labels are shown (and matched when importing). */
+    public const CATEGORIES = [
+        'flights' => 'Flights',
+        'stay' => 'Stay',
+        'food' => 'Food & drinks',
+        'transport' => 'Local transport',
+        'activities' => 'Activities & tickets',
+        'shopping' => 'Shopping',
+        'fees' => 'Fees & visas',
+        'tips' => 'Tips',
+        'other' => 'Other',
+    ];
 
     protected $guarded = ['id'];
 

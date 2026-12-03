@@ -317,3 +317,13 @@ h1,h2,h3,.logo span,.stat b,.dbadge b,.balamt b{font-family:var(--font-head);let
 .flightpreview.ok{background:var(--chip);color:var(--chip-ink)}
 /* Visas and passport on each traveler's card */
 .visarow{display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:1px dashed var(--line)}
+/* Expense categories, notes and the spreadsheet import */
+.excat{font-size:11px;letter-spacing:.02em}
+.excat.flights{background:#DDEBFF;color:#1C4A8A}.excat.activities{background:#DFF5E6;color:#17603A}.excat.shopping{background:#FCE4F1;color:#8A1C5A}
+.excat.fees{background:#FFF0C7;color:#4A3800}.excat.tips{background:#E8F7F5;color:#0F5C55}.excat.other{background:var(--raised);color:var(--muted)}
+.excat.transport{background:#E7E9FF;color:#2F3A8F}
+.exnote{color:var(--ink);opacity:.8;margin-top:2px}
+.mapgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.imptable{border-collapse:collapse;width:100%;font-size:13px}.imptable th,.imptable td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.imptable th{font-size:12px;color:var(--muted);font-weight:600}.imptable .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.imptable tr.bad td{background:color-mix(in srgb,var(--bad) 6%,transparent)}

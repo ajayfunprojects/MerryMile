@@ -6,7 +6,7 @@ when a feature needs a new key or service, add it here and to `.env.example` in 
 All keys go in **Laravel Cloud → your environment → Settings → Environment variables**, then **Deploy**.
 Never paste keys into chat, email or the code.
 
-Last updated: 2026-11-24.
+Last updated: 2026-12-03.
 
 ## Status at a glance
 
@@ -65,6 +65,13 @@ Last updated: 2026-11-24.
 ### 9. Your own domain (optional)
 Buy a domain, add it in Laravel Cloud's domain settings, and set `APP_URL=https://yourdomain.com`.
 Needed for sending email from your own address and for the ticket inbox.
+
+## Looked at and not used
+
+- **PlaneTrack (planetrack.ai)**, evaluated 2026-12-03: an aircraft-position tracker (ADS-B). Its API looks
+  aircraft up by transponder code (ICAO24), not airline flight number, and shows no schedules, delays,
+  gates or cancellations; the free API tier is 100 calls a day with data 15 minutes old. Not suitable for
+  airline status; AeroDataBox stays. Could later show a live plane on a map.
 
 ## Done
 
