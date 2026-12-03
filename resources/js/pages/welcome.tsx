@@ -1,6 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { Logo } from '../components/ui';
+import { MarketingShell } from '../components/marketing';
 
 /**
  * The public home page: what Merrymile does, and that it is free. Signed-in people go straight to their trips.
@@ -57,30 +57,13 @@ const Cta = ({ big }: { big?: boolean }) => (
 
 export default function Welcome() {
     return (
-        <div className="mk">
+        <MarketingShell>
             <Head title="Merrymile: free group trip planner">
                 <meta
                     name="description"
                     content="Merrymile is a free group trip planner. Plan the days together, see everyone's flights, sort out stays and rooms, split costs fairly and chat in one place. Free for every traveler."
                 />
             </Head>
-            <header className="mk-top">
-                <Link href="/" className="logo" aria-label="Merrymile home">
-                    <Logo />
-                    <span>
-                        Merry<b>mile</b>
-                    </span>
-                </Link>
-                <nav className="mk-topnav" aria-label="Account">
-                    <Link href="/login" className="mk-signin">
-                        Sign in
-                    </Link>
-                    <Link href="/register" className="btn coral sm">
-                        Sign up free
-                    </Link>
-                </nav>
-            </header>
-
             <main>
                 <section className="mk-hero">
                     <div className="mk-copy">
@@ -386,21 +369,6 @@ export default function Welcome() {
                     <Cta big />
                 </section>
             </main>
-
-            <footer className="mk-foot">
-                <span className="logo">
-                    <Logo />
-                    <span>
-                        Merry<b>mile</b>
-                    </span>
-                </span>
-                <span className="xs muted">Travel Together, Fun Together, Memories for a Lifetime</span>
-                <nav className="row sm" aria-label="Footer">
-                    <Link href="/register">Create a free account</Link>
-                    <Link href="/login">Sign in</Link>
-                </nav>
-                <span className="xs muted">© {new Date().getFullYear()} Merrymile</span>
-            </footer>
-        </div>
+        </MarketingShell>
     );
 }

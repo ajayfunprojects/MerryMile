@@ -33,6 +33,9 @@ export default function Register() {
                 <button className="btn coral" disabled={f.processing}>
                     Create account
                 </button>
+                <p className="xs muted">
+                    By creating an account you agree to the <Link href="/terms">Terms of Service</Link> and <Link href="/privacy">Privacy Policy</Link>.
+                </p>
                 <div className="sm">
                     Already have an account? <Link href="/login">Sign in</Link>
                 </div>

@@ -538,3 +538,13 @@ span.chip.payopt .linkish{white-space:nowrap}
 }
 .mk-signin{white-space:nowrap}
 @media (max-width:400px){.mk-top .logo{font-size:19px}.mk-top .logo svg{width:34px;height:34px}.mk-top .btn.sm{padding:6px 12px}}
+/* ---------- Privacy and Terms ---------- */
+.legal{max-width:760px;margin:0 auto;padding:24px 0 64px;line-height:1.65}
+.legal h1{font:700 clamp(32px,5vw,44px)/1.1 var(--font-head);margin:8px 0 6px}
+.legal h2{font:700 22px/1.25 var(--font-head);margin:36px 0 8px}
+.legal h3{font-size:16px;margin:20px 0 4px}
+.legal p,.legal li{font-size:16px}.legal ul{padding-left:22px}.legal li{margin:4px 0}
+.legal-sum{margin:24px 0 8px;padding:18px 22px;border-radius:20px;background:var(--surface);border:1px solid var(--line)}
+.legal-sum ul{margin:8px 0 0}
+mark.fill{background:color-mix(in srgb,var(--sun) 45%,transparent);color:inherit;border-radius:4px;padding:0 3px}
+@media (max-width:560px){.legal{padding-top:8px}.legal h2{font-size:20px;margin-top:28px}}

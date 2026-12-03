@@ -21,6 +21,8 @@ use Illuminate\Support\Facades\Route;
 
 // Public home page; signed-in people go straight to their trips.
 Route::get('/', fn () => auth()->check() ? redirect('/trips') : Inertia\Inertia::render('welcome'));
+Route::get('/privacy', fn () => Inertia\Inertia::render('legal/privacy'));
+Route::get('/terms', fn () => Inertia\Inertia::render('legal/terms'));
 
 // ---------- Sign in ----------
 Route::middleware('guest')->group(function () {
