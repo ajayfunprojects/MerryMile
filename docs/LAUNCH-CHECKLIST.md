@@ -1,0 +1,51 @@
+# Before going to production
+
+Everything still open before Merrymile goes to production. Keep this list current: add items as they
+come up and tick them off when done. Keys and sign-up steps are in `docs/SERVICES.md`.
+
+Last updated: 2026-12-03
+
+## 1. Things only the owner can do
+
+- [ ] **Fill in the legal pages** (`/privacy`, `/terms`). Placeholders show as highlighted [brackets]:
+  - company legal name and postal address
+  - privacy and support email address (a real inbox that someone checks)
+  - governing law (state and country) and the city whose courts handle disputes
+  - minimum age for an account (draft says 18)
+  - hosting region (from Laravel Cloud settings)
+  - liability cap (draft says USD 100)
+  - response and deletion time (draft says 30 days)
+  - "Last updated" date
+- [ ] **Have a lawyer review** the Privacy Policy and Terms, especially for EU users and health data.
+- [ ] **Email sending: Postmark** (on hold). Until it's set up, invites and password resets don't arrive.
+  Steps: `docs/SERVICES.md` item 6.
+- [ ] **Stay22 sign-up** and `STAY22_AID` in Laravel Cloud. Until then, hotel links earn nothing.
+  Stay22 asks for a public home page and a privacy policy, which are now built. Steps: `docs/SERVICES.md` item 11.
+- [ ] **Own domain** (needed for email from your own address). `docs/SERVICES.md` item 9.
+- [ ] **AeroDataBox key** for real flight status (optional; samples otherwise). `docs/SERVICES.md` item 4.
+- [ ] Optional: Google and Microsoft sign-in keys. `docs/SERVICES.md` items 7 and 8.
+- [ ] Set a monthly spending limit on the Anthropic account.
+
+## 2. Built, waiting for "deploy"
+
+- [ ] Privacy Policy and Terms pages, and the agreement line on the sign-up page.
+
+## 3. Check on the live site after deploys
+
+- [ ] "Compare and book" on an unbooked stay opens the partner site. If it errors, the
+  `booking_clicks` migration didn't run.
+
+## 4. Recommended features, not yet requested
+
+- [ ] **"Delete my account" button.** Today the legal pages say to email us; EU and California rules prefer self-serve.
+- [ ] **Health-data consent checkbox** where allergy and medical needs are entered (a lawyer may require it under GDPR).
+- [ ] **Contact email in the site footer** (once the address exists).
+- [ ] Booking buttons in "Needs your attention" and on the trip Overview.
+
+## 5. Later (Phase 2 and beyond, from `docs/SERVICES.md`)
+
+- Live hotel and flight prices in the app (11b)
+- Forward-your-tickets inbox (10)
+- Visa rules data (12)
+- Real map tiles (13)
+- Live chat updates with Laravel Reverb (14)

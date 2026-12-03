@@ -46,3 +46,5 @@ Product spec: the "Travel Planner: Initial Dev Plan" doc. UI reference: the "Mer
 - Update the dev plan doc when a change affects the schema, a permission rule or an integration.
 - Every key, account and outside service is listed in `docs/SERVICES.md` with its status. When a change
   needs a new one, add it there and to `.env.example` in the same change.
+- Everything still open before production is in `docs/LAUNCH-CHECKLIST.md`. Add new pending items there
+  and tick them off when done; when the owner asks for the pending list, read it from there.
