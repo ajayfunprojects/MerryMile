@@ -66,6 +66,16 @@ Last updated: 2026-12-03.
 Buy a domain, add it in Laravel Cloud's domain settings, and set `APP_URL=https://yourdomain.com`.
 Needed for sending email from your own address and for the ticket inbox.
 
+## Payment apps for settling up (no signup needed)
+
+Settle up shows "Pay with…" buttons using each person's own Venmo, PayPal, Zelle, Cash App, Revolut or
+Wise details (added on their traveler profile). Merrymile has no account with these services and never
+moves money. Links: Venmo `venmo.com/<user>?txn=pay&amount=&note=` (community-documented, test on a phone),
+PayPal `paypal.me/<name>/<amount>USD` (documented), Cash App `cash.app/$<tag>` and Revolut
+`revolut.me/<tag>` (amount typed by the payer); Zelle and Wise have no link, so the details are copied.
+A real money-movement integration (Zelle through a bank-linking provider such as Teller, or Stripe
+Connect) was considered and not chosen: bank linking, compliance and fees.
+
 ## Looked at and not used
 
 - **PlaneTrack (planetrack.ai)**, evaluated 2026-12-03: an aircraft-position tracker (ADS-B). Its API looks

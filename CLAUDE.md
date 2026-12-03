@@ -35,7 +35,9 @@ Product spec: the "Travel Planner: Initial Dev Plan" doc. UI reference: the "Mer
   `TripAccess` and tested in `ExpensesTest.php`. Every expense has an item (title) and a category from
   `Expense::CATEGORIES` (notes optional). Spreadsheet import (`ExpenseImport`, `SpreadsheetReader`: .xlsx
   read with PHP's zip and XML, no extra package) checks every row before saving; non-admins may import
-  only expenses they paid (`ExpenseImportTest.php`).
+  only expenses they paid (`ExpenseImportTest.php`). "Pay with…" on Settle up (`PaymentHandles`):
+  Merrymile never moves money; a recipient's payment details (Venmo, PayPal, Zelle, Cash App, Revolut,
+  Wise on their traveler profile) go only to whoever owes them that payment (`PaymentHandlesTest.php`).
 - Keep the prototype's look: reuse classes from `resources/css/app.css` rather than adding a CSS framework.
   Fonts: Geist for text (`--font`) and Space Grotesk for headings and big numbers (`--font-head`),
   both from Google Fonts in `resources/views/app.blade.php`.

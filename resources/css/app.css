@@ -327,3 +327,9 @@ h1,h2,h3,.logo span,.stat b,.dbadge b,.balamt b{font-family:var(--font-head);let
 .imptable{border-collapse:collapse;width:100%;font-size:13px}.imptable th,.imptable td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 .imptable th{font-size:12px;color:var(--muted);font-weight:600}.imptable .n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .imptable tr.bad td{background:color-mix(in srgb,var(--bad) 6%,transparent)}
+/* "Pay with…" on Settle up */
+.payblock{border-top:1px solid var(--line);padding:4px 0 10px}.payblock .payrow{border-top:0}
+.paywith{display:flex;flex-direction:column;gap:6px;padding-left:2px}
+.payopt{text-decoration:none;gap:6px}.payopt .linkish{text-decoration:none;font-weight:700}
+span.chip.payopt{flex-wrap:wrap;border-radius:14px;padding:6px 12px;row-gap:2px;max-width:100%}
+span.chip.payopt .linkish{white-space:nowrap}

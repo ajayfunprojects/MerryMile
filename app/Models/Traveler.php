@@ -20,6 +20,7 @@ class Traveler extends Model
             'date_of_birth' => 'date',
             'passport_expiry' => 'date',
             'interests' => 'array',
+            'payment_handles' => 'array',
             'passport_number' => SensitiveEncrypted::class,
             'medical_notes' => SensitiveEncrypted::class,
         ];

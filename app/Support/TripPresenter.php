@@ -201,6 +201,19 @@ class TripPresenter
         $self = $access->selfTravelerId();
 
         $units = Expenses::familyBalances($trip);
+        // "Pay with…" options: only the person who has to pay (or someone in their family) sees the
+        // recipient's payment details, and only for that payment.
+        $payerSide = $self ? [$self] : [];
+        foreach (Expenses::families($trip) as $f) {
+            if ($self && in_array($self, $f['adults'], true) && $f['lead']) {
+                $payerSide[] = $f['lead'];
+            }
+        }
+        $handles = Traveler::whereIn('id', Expenses::adults($trip))->pluck('payment_handles', 'id')->all();
+        $payNote = 'Merrymile · '.$trip->name;
+        $payOptions = fn (array $t) => in_array($t['from'], $payerSide, true) && $access->canAddExpense()
+            ? PaymentHandles::options(is_array($handles[$t['to']] ?? null) ? $handles[$t['to']] : json_decode((string) ($handles[$t['to']] ?? ''), true), $t['amount'], $payNote)
+            : [];
         $unitName = $units->pluck('name', 'key')->all();
 
         return [
@@ -223,6 +236,7 @@ class TripPresenter
                 'fromLead' => $name($t['from']),
                 'toLead' => $name($t['to']),
                 'canMark' => $access->canMarkPayment($t['from'], $t['to']),
+                'pay' => $payOptions($t),
             ], Expenses::familyTransfers($units)),
             'expenses' => $trip->expenses->map(fn ($e) => [
                 'id' => $e->id,
@@ -247,7 +261,10 @@ class TripPresenter
                 'fromName' => $name($t['from']),
                 'toName' => $name($t['to']),
                 'canMark' => $access->canMarkPayment($t['from'], $t['to']),
+                'pay' => $payOptions($t),
             ], Expenses::transfers($balances)),
+            // Prompt people who are owed money to add how they can be paid.
+            'myPayDetails' => $self ? ! empty(Traveler::find($self)?->payment_handles) : null,
             'payments' => $trip->settlements->map(fn ($p) => [
                 'id' => $p->id,
                 'from' => $p->from_traveler_id,

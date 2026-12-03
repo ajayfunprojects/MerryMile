@@ -25,6 +25,7 @@ interface Profile {
     guardianIds: number[];
     guardians: string[];
     isSelf: boolean;
+    pay: Record<string, string> | null; // payment details; only for the person and whoever manages them
 }
 
 interface Props {
@@ -33,6 +34,7 @@ interface Props {
     accessLog: { action: string; who: string; at: string }[];
     adults: { id: number; name: string }[];
     options: { needs: Record<string, string[]>; interests: string[] };
+    payKinds: Record<string, { label: string; hint: string }>;
 }
 
 const CAT: Record<string, string> = { diet: 'Diet', mobility: 'Mobility', allergy: 'Allergies', medical: 'Medical' };
@@ -48,7 +50,11 @@ function PassportReveal({ id }: { id: number }) {
     }, [val]);
     const reveal = async () => {
         try {
-            const r = await fetch(`/travelers/${id}/reveal-passport`, { method: 'POST', headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf(), 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' });
+            const r = await fetch(`/travelers/${id}/reveal-passport`, {
+                method: 'POST',
+                headers: { Accept: 'application/json', 'X-XSRF-TOKEN': xsrf(), 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
             if (!r.ok) throw new Error();
             setVal((await r.json()).value);
         } catch {
@@ -86,7 +92,7 @@ function Section({ title, note, children }: { title: string; note?: string; chil
     );
 }
 
-export default function TravelerProfile({ traveler: p, can, accessLog, adults, options }: Props) {
+export default function TravelerProfile({ traveler: p, can, accessLog, adults, options, payKinds }: Props) {
     const f = useForm({
         name: p.name,
         dob: p.dob || '',
@@ -100,14 +106,34 @@ export default function TravelerProfile({ traveler: p, can, accessLog, adults, o
         interests: p.interests,
         needs: { diet: [], mobility: [], allergy: [], medical: [], ...p.needs } as Record<string, string[]>,
         guardians: p.guardianIds,
+        pay: { ...(p.pay ?? {}) } as Record<string, string>,
     });
+    const showPay = p.pay !== null && !p.isMinor;
     const [airport, setAirport] = useState<Airport | null>(p.airportInfo);
     const ro = !can.manage;
     const tog = (a: string[], v: string) => (a.includes(v) ? a.filter((x) => x !== v) : [...a, v]);
     const cats = can.medical ? ['diet', 'mobility', 'allergy', 'medical'] : ['diet', 'mobility', 'allergy'];
     const submit = () => {
-        f.transform((d) => ({ ...d, gender: d.gender || null, nat: d.nat || null, exp: d.exp || null, dob: d.dob || null, airport: d.airport || null, city: d.city || null, ppn: d.ppn || null, medNote: d.medNote || null }));
-        f.put(`/travelers/${p.id}`, { preserveScroll: true, onSuccess: () => f.setData('ppn', '') });
+        f.transform((d) => ({
+            ...d,
+            ...(showPay ? {} : { pay: undefined }),
+            gender: d.gender || null,
+            nat: d.nat || null,
+            exp: d.exp || null,
+            dob: d.dob || null,
+            airport: d.airport || null,
+            city: d.city || null,
+            ppn: d.ppn || null,
+            medNote: d.medNote || null,
+        }));
+        // After saving, show the details as stored (e.g. "@alex" saved as "alex", phones formatted).
+        f.put(`/travelers/${p.id}`, {
+            preserveScroll: true,
+            onSuccess: (page) => {
+                const saved = (page.props as unknown as { traveler: Profile }).traveler.pay;
+                f.setData((d) => ({ ...d, ppn: '', pay: { ...(saved ?? {}) } }));
+            },
+        });
     };
     const rank = (i: string) => (f.data.interests.indexOf(i) === 0 ? ' · 1st' : f.data.interests.indexOf(i) === 1 ? ' · 2nd' : '');
 
@@ -168,7 +194,14 @@ export default function TravelerProfile({ traveler: p, can, accessLog, adults, o
                                     <div className="span2 fld">
                                         <label htmlFor="pf-pp">Passport number (optional)</label>
                                         {p.hasPassport && <PassportReveal id={p.id} />}
-                                        <input id="pf-pp" type="password" autoComplete="off" value={f.data.ppn} placeholder={p.hasPassport ? 'Type a new number to replace it' : 'Leave blank if you prefer'} onChange={(e) => f.setData('ppn', e.target.value)} />
+                                        <input
+                                            id="pf-pp"
+                                            type="password"
+                                            autoComplete="off"
+                                            value={f.data.ppn}
+                                            placeholder={p.hasPassport ? 'Type a new number to replace it' : 'Leave blank if you prefer'}
+                                            onChange={(e) => f.setData('ppn', e.target.value)}
+                                        />
                                         <div className="note">
                                             <Lock />
                                             <span>Encrypted with AES-256-GCM and hidden by default. Never shared with AI or other travelers. Every reveal is logged.</span>
@@ -243,6 +276,19 @@ export default function TravelerProfile({ traveler: p, can, accessLog, adults, o
                                 </span>
                             </div>
                         </Section>
+
+                        {showPay && (
+                            <Section title="How people can pay you back" note="Used when settling up a trip's shared expenses. Only people who owe you money see these, and only for that payment.">
+                                <div className="g2">
+                                    {Object.entries(payKinds).map(([k, v]) => (
+                                        <Field key={k} id={'pay-' + k} label={v.label} error={(f.errors as Record<string, string>)['pay.' + k]}>
+                                            <input id={'pay-' + k} value={f.data.pay[k] ?? ''} placeholder={v.hint} autoComplete="off" onChange={(e) => f.setData('pay', { ...f.data.pay, [k]: e.target.value })} />
+                                        </Field>
+                                    ))}
+                                </div>
+                                <p className="xs muted">Merrymile never moves money. It opens the app with the amount filled in where it can, or shows these details to copy.</p>
+                            </Section>
+                        )}
 
                         <Section title="Interests" note="Tap in order of preference. The first two count most.">
                             <div className="wrap">

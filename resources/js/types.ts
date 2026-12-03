@@ -152,6 +152,16 @@ export interface Trip {
     money: Money | null; // shared expenses; null for Viewers
 }
 
+/** One way to pay someone back: a link that opens the service (prefilled when it can be), or details to copy. */
+export interface PayOption {
+    kind: 'venmo' | 'paypal' | 'zelle' | 'cashapp' | 'revolut' | 'wise';
+    label: string;
+    url: string | null;
+    handle: string;
+    amount: string; // dollars, e.g. "42.50"
+    prefilled: boolean;
+}
+
 /** Shared expenses and settle up. All amounts are in cents. */
 export interface Money {
     currency: string;
@@ -161,7 +171,7 @@ export interface Money {
     settleBy: 'person' | 'family'; // the trip's default view on Settle up
     families: { id: number; name: string; lead: number | null; adults: { id: number; name: string }[]; kids: string[] }[];
     familyBalances: { key: string; family: number | null; name: string; lead: number; leadName: string; members: string[]; paid: number; share: number; sent: number; received: number; balance: number }[];
-    familyTransfers: { from: number; to: number; amount: number; fromUnit: string; toUnit: string; fromName: string; toName: string; fromLead: string; toLead: string; canMark: boolean }[];
+    familyTransfers: { from: number; to: number; amount: number; fromUnit: string; toUnit: string; fromName: string; toName: string; fromLead: string; toLead: string; canMark: boolean; pay: PayOption[] }[];
     expenses: {
         id: number;
         title: string;
@@ -176,7 +186,8 @@ export interface Money {
         canManage: boolean;
     }[];
     balances: { id: number; name: string; first: string; minors: string[]; paid: number; share: number; sent: number; received: number; balance: number }[];
-    transfers: { from: number; to: number; amount: number; fromName: string; toName: string; canMark: boolean }[];
+    transfers: { from: number; to: number; amount: number; fromName: string; toName: string; canMark: boolean; pay: PayOption[] }[];
+    myPayDetails: boolean | null; // whether you have added how people can pay you back
     payments: { id: number; from: number; to: number; fromName: string; toName: string; amount: number; at: string }[];
     billing: { id: number; name: string; adult: number }[];
     adults: { id: number; name: string }[];

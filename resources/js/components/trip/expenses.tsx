@@ -1,8 +1,8 @@
 import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { fd, todayIso } from '../../lib/util';
-import type { Money, SharedProps, Trip } from '../../types';
-import { act, Field, MoreMenu } from '../ui';
+import { copy, fd, todayIso } from '../../lib/util';
+import type { Money, PayOption, SharedProps, Trip } from '../../types';
+import { act, Field, MoreMenu, useToast } from '../ui';
 import { ExpenseImport } from './expense-import';
 
 type Expense = Money['expenses'][number];
@@ -207,6 +207,44 @@ function ExpenseRow({ e, onEdit }: { e: Expense; onEdit: () => void }) {
     );
 }
 
+/** "Pay with…" for one payment: links that open the service, or details to copy (Zelle, Wise). */
+function PayWith({ options, to }: { options: PayOption[]; to: string }) {
+    const toast = useToast();
+    const amount = '$' + options[0].amount;
+    return (
+        <div className="paywith">
+            <span className="xs muted">Pay {to} with</span>
+            <div className="wrap" style={{ gap: 6 }}>
+                {options.map((o) =>
+                    o.url ? (
+                        <a
+                            key={o.kind}
+                            className={'btn ghost sm payopt ' + o.kind}
+                            href={o.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title={o.prefilled ? `Opens ${o.label} with ${amount} filled in` : `Opens ${o.label}; enter ${amount}`}
+                        >
+                            {o.label}
+                            {!o.prefilled && <span className="xs"> · enter {amount}</span>}
+                        </a>
+                    ) : (
+                        <span key={o.kind} className="chip payopt">
+                            {o.label}: {o.handle}
+                            <button type="button" className="linkish xs" onClick={() => copy(o.handle, toast, `${o.label} details copied.`)}>
+                                Copy
+                            </button>
+                            <button type="button" className="linkish xs" onClick={() => copy(o.amount, toast, `${amount} copied.`)}>
+                                Copy {amount}
+                            </button>
+                        </span>
+                    ),
+                )}
+            </div>
+        </div>
+    );
+}
+
 function SettleUp({ t, m }: { t: Trip; m: Money }) {
     const hasFamilies = m.families.some((f) => f.adults.length > 0);
     const [by, setBy] = useState<'person' | 'family'>(hasFamilies ? m.settleBy : 'person');
@@ -238,6 +276,7 @@ function SettleUp({ t, m }: { t: Trip; m: Money }) {
               via: x.fromUnit.startsWith('f') || x.toUnit.startsWith('f') ? `${x.fromLead} pays ${x.toLead}` : '',
           }))
         : m.transfers.map((x) => ({ ...x, key: x.from + '-' + x.to, family: false, via: '' }));
+    const owedToMe = family ? !!myFamily && m.familyTransfers.some((x) => x.toUnit === 'f' + myFamily.id) : m.transfers.some((x) => x.to === m.me);
     const youPay = (x: { from: number }) => !family && x.from === m.me;
     const youGet = (x: { to: number }) => !family && x.to === m.me;
     return (
@@ -289,27 +328,35 @@ function SettleUp({ t, m }: { t: Trip; m: Money }) {
                 </div>
                 {rows.some((b) => b.moved) && <p className="xs muted">Balances include payments already made.</p>}
             </div>
+            {m.myPayDetails === false && owedToMe && (
+                <div className="warnbox">
+                    People owe you money. <a href={`/travelers/${m.me}`}>Add how they can pay you back</a> (Venmo, PayPal, Zelle and more) so they get one-tap payment buttons.
+                </div>
+            )}
             {m.expenses.length > 0 && (
                 <div className="card stack" id="settle-payments" style={{ scrollMarginTop: 20 }}>
                     <h3>{pays.length ? `${pays.length} ${pays.length === 1 ? 'payment' : 'payments'} to square up` : 'Everyone is settled up'}</h3>
                     {pays.map((x) => (
-                        <div key={x.key} className="row between payrow">
-                            <span className="sm">
-                                <b>{youPay(x) ? 'You' : x.fromName}</b> {youPay(x) || x.family ? 'pay' : 'pays'} <b>{youGet(x) ? 'you' : x.toName}</b>
-                                {x.via && (
-                                    <span className="xs muted" style={{ display: 'block' }}>
-                                        {x.via}
-                                    </span>
-                                )}
-                            </span>
-                            <span className="row" style={{ gap: 8 }}>
-                                <b>{usd(x.amount)}</b>
-                                {x.canMark && t.can.addExpense && (
-                                    <button className="btn sm" onClick={() => act('post', `/trips/${t.id}/settlements`, { from: x.from, to: x.to, amount: (x.amount / 100).toFixed(2) })}>
-                                        Mark as paid
-                                    </button>
-                                )}
-                            </span>
+                        <div key={x.key} className="payblock">
+                            <div className="row between payrow">
+                                <span className="sm">
+                                    <b>{youPay(x) ? 'You' : x.fromName}</b> {youPay(x) || x.family ? 'pay' : 'pays'} <b>{youGet(x) ? 'you' : x.toName}</b>
+                                    {x.via && (
+                                        <span className="xs muted" style={{ display: 'block' }}>
+                                            {x.via}
+                                        </span>
+                                    )}
+                                </span>
+                                <span className="row" style={{ gap: 8 }}>
+                                    <b>{usd(x.amount)}</b>
+                                        {x.canMark && t.can.addExpense && (
+                                        <button className="btn sm" onClick={() => act('post', `/trips/${t.id}/settlements`, { from: x.from, to: x.to, amount: (x.amount / 100).toFixed(2) })}>
+                                            Mark as paid
+                                        </button>
+                                    )}
+                                </span>
+                            </div>
+                            {x.pay.length > 0 && <PayWith options={x.pay} to={x.toName} />}
                         </div>
                     ))}
                     {m.payments.length > 0 && (

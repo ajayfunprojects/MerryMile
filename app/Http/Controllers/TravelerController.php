@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\Traveler;
+use App\Support\PaymentHandles;
 use App\Support\Places;
 use App\Support\Roster;
 use App\Support\Samples;
@@ -14,6 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -100,7 +102,10 @@ class TravelerController extends Controller
                 'guardianIds' => $traveler->guardians->pluck('id')->all(),
                 'guardians' => $traveler->guardians->map(fn ($g) => $g->full_name)->all(),
                 'isSelf' => $traveler->linked_user_id === $user->id,
+                // Only the person and whoever manages their profile see these here.
+                'pay' => $manage ? (object) ($traveler->payment_handles ?? []) : null,
             ],
+            'payKinds' => collect(PaymentHandles::KINDS)->map(fn ($k) => ['label' => $k[0], 'hint' => $k[1]])->all(),
             'can' => [
                 'manage' => $manage,
                 'medical' => $medical,
@@ -147,9 +152,29 @@ class TravelerController extends Controller
             'needs.medical.*' => Rule::in($needs['medical']),
             'guardians' => 'sometimes|array',
             'guardians.*' => 'integer',
+            'pay' => 'sometimes|array',
+            'pay.*' => 'nullable|string|max:80',
         ]);
 
-        DB::transaction(function () use ($traveler, $data, $medical, $user) {
+        // Payment details for settling up: cleaned, and explained when one does not look right.
+        $pay = null;
+        if (array_key_exists('pay', $data)) {
+            $pay = [];
+            $bad = [];
+            foreach (PaymentHandles::KINDS as $kind => [$label, $hint]) {
+                $v = PaymentHandles::clean($kind, $data['pay'][$kind] ?? null);
+                if ($v === false) {
+                    $bad['pay.'.$kind] = 'That does not look like a '.$label.' '.($kind === 'zelle' ? 'email or US phone number' : ($kind === 'paypal' ? 'PayPal.Me name' : 'username')).'. '.$hint.'.';
+                } elseif ($v !== null) {
+                    $pay[$kind] = $v;
+                }
+            }
+            if ($bad) {
+                throw ValidationException::withMessages($bad);
+            }
+        }
+
+        DB::transaction(function () use ($traveler, $data, $medical, $user, $pay) {
             $traveler->fill([
                 'full_name' => trim($data['name']),
                 'date_of_birth' => $data['dob'] ?? null,
@@ -160,6 +185,9 @@ class TravelerController extends Controller
                 'home_airport' => isset($data['airport']) ? strtoupper($data['airport']) : null,
                 'interests' => array_values(array_unique($data['interests'] ?? [])),
             ]);
+            if ($pay !== null) {
+                $traveler->payment_handles = $pay ?: null;
+            }
             if (! empty($data['ppn'])) {
                 $traveler->passport_number = $data['ppn']; // encrypted by the cast
             }
