@@ -451,5 +451,19 @@ span.chip.payopt .linkish{white-space:nowrap}
   .subtabs{overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}.subtabs button{flex:none}
   .subextra{border-left:0;padding-left:0;flex-basis:100%;min-width:0}
 }
-@media (max-width:560px){.hero.tripbar h1{font-size:26px}.hero.tripbar>.row{gap:10px}.hero.tripbar>.row>.row{gap:6px}}
+.tb-right,.tb-meta,.tb-actions{flex-wrap:nowrap}
+/* Phones: back link and actions share the top line, then the name, one line of dates, and the travelers with the stage. */
+@media (max-width:560px){
+  .hero.tripbar{position:relative;padding:12px 14px 14px;gap:0;border-radius:20px}
+  .hero.tripbar>.row{display:block}
+  .hero.tripbar .backlink{min-height:36px;line-height:36px;margin:0}
+  .hero.tripbar h1{font-size:22px;line-height:1.15;margin-top:2px}
+  .hero.tripbar .tripdates{font-size:13px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tb-right{display:block}
+  .tb-meta{gap:8px;margin-top:10px}
+  .tb-meta .av{width:28px;height:28px;font-size:11px;margin-left:-7px}
+  .tb-meta .chip{font-size:12px;padding:4px 10px;min-height:0}
+  .tb-actions{position:absolute;top:12px;right:12px;gap:6px}
+  .tb-actions .btn.sm{min-height:34px;padding:4px 12px}.tb-actions .btn.icon,.tb-actions .more-btn:not(.has-text){width:36px;min-width:36px;padding:0}
+}
 @media (max-width:560px){.subextra .stats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%}.subextra .stat{flex:none;white-space:nowrap}}

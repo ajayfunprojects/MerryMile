@@ -138,31 +138,35 @@ export function TripHeader({ trip: t, section, go }: { trip: Trip; section: Sect
         <div className="stack">
             <div className="hero tripbar">
                 <div className="row between">
-                    <div>
+                    <div style={{ minWidth: 0 }}>
                         <Link className="backlink" href="/trips">
                             ‹ All trips
                         </Link>
                         <h1>{t.name}</h1>
-                        <p className="muted">
+                        <p className="muted tripdates">
                             {fd(t.start, { month: 'short', day: 'numeric' })} to {fd(t.end, { month: 'short', day: 'numeric', year: 'numeric' })} · {placesLabel(t.dests)}
                         </p>
                     </div>
-                    <div className="row">
-                        <button type="button" className="avbtn" onClick={() => go('people')} aria-label={`${people.length} travelers: open People`}>
-                            <Avs people={people} />
-                        </button>
-                        <Chip cls={stageCls}>{stage}</Chip>
-                        <MoreMenu
-                            label="Share or export"
-                            trigger="Share"
-                            items={[
-                                { label: 'Export PDF', onSelect: () => window.open(`/trips/${t.id}/print`, '_blank', 'noopener') },
-                                ...(t.money ? [{ label: 'Settle-up summary', onSelect: () => window.open(`/trips/${t.id}/settle-up`, '_blank', 'noopener') }] : []),
-                                { label: 'Add to calendar (.ics)', onSelect: () => (window.location.href = `/trips/${t.id}/calendar.ics`) },
-                            ]}
-                        />
-                        <SearchButton trips={[t]} here={{ id: t.id, go }} />
-                        <MoreMenu label="More trip actions" items={more} />
+                    <div className="row tb-right">
+                        <div className="row tb-meta">
+                            <button type="button" className="avbtn" onClick={() => go('people')} aria-label={`${people.length} travelers: open People`}>
+                                <Avs people={people} />
+                            </button>
+                            <Chip cls={stageCls}>{stage}</Chip>
+                        </div>
+                        <div className="row tb-actions">
+                            <MoreMenu
+                                label="Share or export"
+                                trigger="Share"
+                                items={[
+                                    { label: 'Export PDF', onSelect: () => window.open(`/trips/${t.id}/print`, '_blank', 'noopener') },
+                                    ...(t.money ? [{ label: 'Settle-up summary', onSelect: () => window.open(`/trips/${t.id}/settle-up`, '_blank', 'noopener') }] : []),
+                                    { label: 'Add to calendar (.ics)', onSelect: () => (window.location.href = `/trips/${t.id}/calendar.ics`) },
+                                ]}
+                            />
+                            <SearchButton trips={[t]} here={{ id: t.id, go }} />
+                            <MoreMenu label="More trip actions" items={more} />
+                        </div>
                     </div>
                 </div>
                 <nav className="ttabs" aria-label="Trip sections">
