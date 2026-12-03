@@ -67,7 +67,7 @@ const STAGES: [string, string][] = [
 export default function Welcome() {
     return (
         <MarketingShell>
-            <Head title="Merrymile: your free AI travel assistant for group trips">
+            <Head title="Your free AI travel assistant for group trips">
                 <meta
                     name="description"
                     content="Merrymile is a free AI travel assistant for group trips: research and plan the days, book stays, follow everyone's flights, chat, and split the costs, all in one app."
