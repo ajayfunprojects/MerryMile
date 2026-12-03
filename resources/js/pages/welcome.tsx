@@ -55,23 +55,35 @@ const Cta = ({ big }: { big?: boolean }) => (
     </div>
 );
 
+/** The trip, start to finish: the one-stop promise under the hero. */
+const STAGES: [string, string][] = [
+    ['Research', 'AI ideas for places and things to do, matched to everyone’s interests, ages and needs.'],
+    ['Plan', 'A day-by-day itinerary the whole group can see, with quick polls for the big decisions.'],
+    ['Book', 'Compare hotels and homes with your dates and group filled in, and track what’s left to book.'],
+    ['Travel', 'Everyone’s flights and arrivals, who sleeps where, and the group chat, on any phone.'],
+    ['Settle up', 'Log shared costs, split them fairly, and pay each other back with the apps you already use.'],
+];
+
 export default function Welcome() {
     return (
         <MarketingShell>
-            <Head title="Merrymile: free group trip planner">
+            <Head title="Merrymile: your free AI travel assistant for group trips">
                 <meta
                     name="description"
-                    content="Merrymile is a free group trip planner. Plan the days together, see everyone's flights, sort out stays and rooms, split costs fairly and chat in one place. Free for every traveler."
+                    content="Merrymile is a free AI travel assistant for group trips: research and plan the days, book stays, follow everyone's flights, chat, and split the costs, all in one app."
                 />
             </Head>
             <main>
                 <section className="mk-hero">
                     <div className="mk-copy">
-                        <span className="mk-free">100% free for every traveler</span>
-                        <h1>Plan the whole group trip in one place. For free.</h1>
+                        <div className="row mk-badges">
+                            <span className="mk-ai">AI travel assistant</span>
+                            <span className="mk-free">100% free</span>
+                        </div>
+                        <h1>Your AI travel assistant for the whole trip.</h1>
                         <p className="mk-lead">
-                            Days, flights, stays, shared costs and the group chat, together at last. Merrymile keeps family trips, friends' getaways and reunions on track, so everyone knows the plan and nobody
-                            chases anyone for money.
+                            One app from first idea to final settle-up. Merrymile drafts the plan around your group’s interests, ages and needs, helps you book the stays, keeps everyone’s flights and chat
+                            together, and splits the costs when you’re home.
                         </p>
                         <Cta big />
                         <ul className="mk-pills">
@@ -81,46 +93,61 @@ export default function Welcome() {
                         </ul>
                     </div>
                     <div className="mk-visual" aria-hidden="true">
-                        <div className="mk-mock mk-tripmock">
+                        <div className="mk-mock mk-aimock">
                             <div className="row between">
-                                <span className="chip ok">Starts in 12 days</span>
-                                <span className="avs">
-                                    <Av c={0}>MA</Av>
-                                    <Av c={1}>JL</Av>
-                                    <Av c={2}>SR</Av>
-                                    <Av c={3}>PK</Av>
+                                <span className="mk-ailabel">
+                                    <span className="mk-spark">✦</span> Merrymile AI
+                                </span>
+                                <span className="chip ok">Plan drafted</span>
+                            </div>
+                            <div className="mk-ask">Lisbon and the Algarve, Jun 12 to 21. Seven of us, two kids. We love food, beaches and easy walks.</div>
+                            <div className="mk-aiday">
+                                <span className="mk-dn">Day 1</span>
+                                <span className="grow">
+                                    <b>Lisbon</b>
+                                    <span className="xs muted">Alfama food walk · Tram 28 · Sunset at Miradouro</span>
                                 </span>
                             </div>
-                            <b className="mk-mocktitle">Lisbon and the Algarve</b>
-                            <span className="xs muted">Jun 12 to Jun 21 · 7 travelers</span>
-                            <svg className="mk-route" viewBox="0 0 300 120">
-                                <path d="M30 30 C 90 20, 120 70, 170 60 S 250 90, 270 100" fill="none" stroke="var(--coral)" strokeWidth="3" strokeDasharray="6 6" strokeLinecap="round" />
-                                <circle cx="30" cy="30" r="9" fill="var(--brand)" />
-                                <circle cx="170" cy="60" r="9" fill="var(--brand)" />
-                                <circle cx="270" cy="100" r="9" fill="var(--brand)" />
-                                <text x="30" y="34" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--on-brand)">
-                                    1
-                                </text>
-                                <text x="170" y="64" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--on-brand)">
-                                    2
-                                </text>
-                                <text x="270" y="104" textAnchor="middle" fontSize="10" fontWeight="700" fill="var(--on-brand)">
-                                    3
-                                </text>
-                            </svg>
-                            <div className="summary">
-                                <span>
-                                    <b>14/18</b> booked
+                            <div className="mk-aiday">
+                                <span className="mk-dn">Day 4</span>
+                                <span className="grow">
+                                    <b>Sintra</b>
+                                    <span className="xs muted">Pena Palace by shuttle · Picnic lunch · Cabo da Roca</span>
                                 </span>
-                                <span>
-                                    <b>3/3</b> stays
+                            </div>
+                            <div className="mk-aiday">
+                                <span className="mk-dn">Day 7</span>
+                                <span className="grow">
+                                    <b>Lagos</b>
+                                    <span className="xs muted">Beach morning · Boat to Ponta da Piedade</span>
                                 </span>
-                                <span>
-                                    <b>$4,210</b> shared
-                                </span>
+                            </div>
+                            <span className="xs muted">Planned around: 2 kids under 10 · 1 vegetarian · gentle pace</span>
+                            <div className="row">
+                                <span className="btn sm">Add to our plan</span>
+                                <span className="btn ghost sm">Try another idea</span>
                             </div>
                         </div>
                     </div>
+                </section>
+
+                <section className="mk-journey" aria-labelledby="journey">
+                    <div className="mk-journey-head">
+                        <span className="mk-kicker">One app, the whole trip</span>
+                        <h2 id="journey">From first idea to final settle-up</h2>
+                        <p className="mk-lead">
+                            Stop juggling spreadsheets, group chats, booking tabs and IOU notes. Merrymile covers every step of the trip, for everyone in the group.
+                        </p>
+                    </div>
+                    <ol className="mk-stages">
+                        {STAGES.map(([title, text], i) => (
+                            <li key={title}>
+                                <span className="mk-stage-n">{i + 1}</span>
+                                <b>{title}</b>
+                                <span className="mk-stage-d">{text}</span>
+                            </li>
+                        ))}
+                    </ol>
                 </section>
 
                 <Feature
