@@ -42,7 +42,7 @@ Last updated: 2026-12-03
   command runner in Laravel Cloud: `php artisan tinker --execute="App\Models\User::where('name','Consent Test')->where('email','like','consent-%@example.com')->get()->each(fn (\$u) => App\Support\AccountDeletion::delete(\$u));"`
 - [x] Ideas for each day and hidden gems work with the real AI (checked live 2026-12-04).
 - [ ] **What travelers say returns no reviews on the live site** (checked 2026-12-04, three lookups). Owner: run
-  `php artisan tinker --execute="echo json_encode(App\Models\AiRun::where('task','activity_reviews')->latest('id')->value('output'), JSON_PRETTY_PRINT);"`
+  `php artisan tinker --execute="echo json_encode(App\Models\AiRun::where('task','activity_reviews')->latest('id')->first()?->output, JSON_PRETTY_PRINT);"`
   in the Laravel Cloud command runner and send the result, so the raw answer shows why.
 - [ ] After `STAY22_AID` is added: check again that the four Stay22 buttons appear and open Stay22.
 
