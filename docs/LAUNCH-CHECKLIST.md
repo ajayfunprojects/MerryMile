@@ -32,10 +32,7 @@ Last updated: 2026-12-03
 
 ## 2. Built, waiting for "deploy"
 
-- **Ideas for each day** (3 to 4 ideas plus one hidden gem per day) and **What travelers say** (quoted traveler
-  reviews with links). Needs the database migration, which runs on deploy.
-- After deploy: check one real "What travelers say" lookup on the live site (needs web search allowed in the
-  Anthropic console), and look at its cost in `ai_runs`.
+- Nothing waiting. (Ideas for each day, hidden gems and What travelers say went live on 2026-12-04.)
 
 ## 3. Check on the live site after deploys
 
@@ -43,6 +40,10 @@ Last updated: 2026-12-03
   Booking.com search with the city, dates and guest count; earns nothing until `STAY22_AID` is set).
 - [ ] Remove the leftover empty test account "Consent Test" (`consent-…@example.com`, no trips) with the
   command runner in Laravel Cloud: `php artisan tinker --execute="App\Models\User::where('name','Consent Test')->where('email','like','consent-%@example.com')->get()->each(fn (\$u) => App\Support\AccountDeletion::delete(\$u));"`
+- [x] Ideas for each day and hidden gems work with the real AI (checked live 2026-12-04).
+- [ ] **What travelers say returns no reviews on the live site** (checked 2026-12-04, three lookups). Owner: run
+  `php artisan tinker --execute="echo json_encode(App\Models\AiRun::where('task','activity_reviews')->latest('id')->value('output'), JSON_PRETTY_PRINT);"`
+  in the Laravel Cloud command runner and send the result, so the raw answer shows why.
 - [ ] After `STAY22_AID` is added: check again that the four Stay22 buttons appear and open Stay22.
 
 ## 4. Recommended features, not yet requested
